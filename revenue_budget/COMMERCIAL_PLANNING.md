@@ -17,7 +17,7 @@ This enhancement is **planning-only**. No Sales Invoice, Payment Entry, Journal 
 |---|---|
 | Percentage | Eligible planned sales × percentage |
 | Fixed Amount / Monthly | Apply amount once for each month in the selected range |
-| Fixed Amount / Once | Apply amount once, in first eligible sales month |
+| Fixed Amount / Once | Spread one total equally over the applicable sales months, with any rounding difference in the last month |
 | Tiered / Monthly | Threshold independently evaluated per month |
 | Tiered / Quarterly | Threshold evaluated for each calendar quarter |
 | Tiered / Annual | Threshold evaluated for all eligible months in year |

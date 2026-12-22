@@ -1,5 +1,14 @@
 frappe.query_reports["Revenue Budget Monthly Mix"] = {
   onload(report) {
+    report.page.add_inner_button(__("Revenue Budget Material Requirements"), () =>
+      frappe.require("/assets/revenue_budget/js/material_requirements.js", () => {
+        const filters = report.get_filter_values() || {};
+        revenue_budget.material_requirements.open({
+          company: filters.company, fiscal_year: filters.fiscal_year, customer_category: filters.customer_category,
+          finished_item: filters.item_code, finished_item_group: filters.item_group
+        });
+      })
+    );
     return frappe.require("/assets/revenue_budget/js/mix_dashboard.js").then(() => {
       revenue_budget.mix_dashboard.setup(report);
     });

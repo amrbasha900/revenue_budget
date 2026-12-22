@@ -155,7 +155,39 @@ function revenue_commercial_preview(frm) {
       const keys = ["month","gross_sales","sales_after_item_discount","commercial_discount_on_sales","planned_net_revenue","collections_prior_year","collections_current_year","discount_on_collection","expected_net_collection"];
       const warnings = (data.warnings||[]).map(w=>'<p style="color:var(--orange-500)">'+escape(w)+'</p>').join("");
       const head = '<thead><tr>'+headers.map(x=>'<th>'+__(x)+'</th>').join("")+'</tr></thead>';
-      const body = '<tbody>'+data.rows.map(row=>'<tr>'+keys.map(k=>'<td>'+ (k==="month" ? escape(__(row[k])) : fmt(row[k])) +'</td>').join("")+'</tr>').join("")+'</tbody>';
+      const discountBasis = d => {
+        if (d.type === "Fixed Amount") {
+          return d.fixed_frequency === "Once"
+            ? `${fmt(d.fixed_amount)} ÷ ${d.month_count} ${escape(__("months"))}`
+            : `${fmt(d.fixed_amount)} / ${escape(__("month"))}`;
+        }
+        const base = `${fmt(d.basis)} (${escape(__(d.base_type))} · ${escape(__(d.scope))})`;
+        if (d.type === "Percentage") return `${base} × ${escape(d.percentage)}%`;
+        const period = `${escape(__(d.period))} · ${escape(__(d.period_start))}–${escape(__(d.period_end))}`;
+        const tier = d.tier_percentage == null ? escape(__("No matching tier"))
+          : `${escape(__(d.tier_method))} · ${escape(__("Tier starts at"))} ${fmt(d.tier_minimum)} · ${escape(d.tier_percentage)}%`;
+        const bonus = d.tier_bonus ? ` · ${escape(__("Fixed bonus"))} ${fmt(d.tier_bonus)}` : "";
+        return `${base}<br>${period}: ${escape(__("Period sales"))} ${fmt(d.period_basis)}<br>
+          ${tier}${bonus}<br>${escape(__("Period discount"))} ${fmt(d.period_award)}
+          <br>${escape(__("Allocated by share of period sales"))}`;
+      };
+      const salesDiscountBreakdown = row => {
+        const total = fmt(row.commercial_discount_on_sales);
+        const discounts = row.sales_discount_details || [];
+        if (!discounts.length) return total;
+        const headings = ["Rule", "Calculation", "Settlement Period", "Amount"];
+        const lines = discounts.map(d => `<tr><td>${escape(d.title || d.rule)}<br><small>${escape(d.rule)}</small></td>
+          <td>${discountBasis(d)}</td><td>${escape(__(d.settlement_month))} ${escape(d.settlement_year)}</td>
+          <td class="text-right">${fmt(d.discount)}</td></tr>`).join("");
+        return `<details><summary>${total} · ${escape(__("Details"))}</summary>
+          <table class="table table-sm mb-0"><thead><tr>${headings.map(h => `<th>${escape(__(h))}</th>`).join("")}
+          </tr></thead><tbody>${lines}</tbody></table></details>`;
+      };
+      const body = '<tbody>'+data.rows.map(row=>'<tr>'+keys.map(k => {
+        if (k === "month") return '<td>'+escape(__(row[k]))+'</td>';
+        if (k === "commercial_discount_on_sales") return '<td>'+salesDiscountBreakdown(row)+'</td>';
+        return '<td>'+fmt(row[k])+'</td>';
+      }).join("")+'</tr>').join("")+'</tbody>';
       const details = (data.rule_details || []).map(d=>'<tr><td>'+escape(d.rule)+'</td><td>'+escape(d.sales_month)+'</td><td>'+escape(d.settlement_month)+' '+d.settlement_year+'</td><td>'+fmt(d.discount)+'</td></tr>').join("");
       const dialog = new frappe.ui.Dialog({
         title: __("Planned Sales & Collection - ") + data.year,

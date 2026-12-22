@@ -47,6 +47,39 @@ class TestCommercialForecast(unittest.TestCase):
         self.assertEqual(result["collection_discounts"][(2026,2)], 100)
         self.assertEqual(result["discounts_by_sale_month"][0], 100)
 
+    def test_fixed_amount_spreads_once_total_and_keeps_settlement_month(self):
+        plan = frappe._dict(
+            company="Test", customer="C1", fiscal_year="2026",
+            debt_age_months=1, tier_rules=[],
+            discount_rules=[
+                frappe._dict(
+                    rule_code=frequency, calculation_type="Fixed Amount",
+                    fixed_frequency=frequency, fixed_amount=100,
+                    from_month="February", to_month="April",
+                    base_type="After Item Discount", scope_type="All Items",
+                    settlement_type=settlement, settlement_month="December",
+                    settlement_year=2026,
+                )
+                for frequency, settlement in (
+                    ("Once", "Specific Month"), ("Monthly", "With Sales Collection"),
+                )
+            ],
+        )
+        sales = defaultdict(lambda: {"items": [], "after_item_discount": 0})
+        with patch("revenue_budget.commercial_forecast.sales_for_year", return_value=(sales, 0)), patch(
+            "revenue_budget.commercial_forecast._", side_effect=lambda message: message
+        ):
+            result = calculate_year(plan)
+        monthly_discounts = {month: round(amount, 2) for month, amount in result["discounts_by_sale_month"].items()}
+        self.assertEqual(monthly_discounts, {1: 133.33, 2: 133.33, 3: 133.34})
+        once, monthly = result["sales_discount_details"][1]
+        self.assertEqual((once["discount"], once["month_count"], once["settlement_month"]),
+                         (33.33, 3, "December"))
+        self.assertEqual((monthly["discount"], monthly["settlement_month"]), (100, "March"))
+        self.assertEqual(result["collection_discounts"], {
+            (2026, 2): 100, (2026, 3): 100, (2026, 4): 100, (2026, 11): 100,
+        })
+
     def test_previous_year_november_and_december_flow_into_new_year(self):
         current = frappe._dict(
             company="Test",customer="C1",fiscal_year="2026",currency="EGP",

@@ -185,6 +185,7 @@ def calculate_year(plan):
     ledgers = []
     settled = defaultdict(float)
     discounts_by_sale_month = defaultdict(float)
+    sales_discount_details = defaultdict(list)
     tiers = defaultdict(list)
     for t in plan.tier_rules:
         tiers[t.rule_code].append(t)
@@ -193,22 +194,56 @@ def calculate_year(plan):
         amount_by_month = defaultdict(float)
         start, end = M_INDEX[rule.from_month], M_INDEX[rule.to_month]
         weights = {}
+        calculation_details = {}
         for m in range(start, end + 1):
             field = "gross" if rule.base_type == "Before Item Discount" else "net"
             weights[m] = sum(flt(item[field]) for item in sales[m]["items"] if _eligible(item, rule))
         if rule.calculation_type == "Fixed Amount":
-            months = [start] if rule.fixed_frequency == "Once" else list(range(start, end + 1))
-            for m in months:
-                amount_by_month[m] += flt(rule.fixed_amount)
+            months = list(range(start, end + 1))
+            fixed_amount = flt(rule.fixed_amount)
+            if rule.fixed_frequency == "Once":
+                amount_by_month.update(_spread(fixed_amount, months, dict.fromkeys(months, 1.0)))
+            else:
+                amount_by_month.update(dict.fromkeys(months, fixed_amount))
         elif rule.calculation_type == "Percentage":
             for m in range(start, end + 1):
                 amount_by_month[m] += weights[m] * flt(rule.percentage) / 100
         else:
             for months in _periods(rule):
                 basis = sum(weights[m] for m in months)
-                award = _tier_award(basis, tiers[rule.rule_code], rule.tier_method)
+                bands = tiers[rule.rule_code]
+                award = _tier_award(basis, bands, rule.tier_method)
+                chosen = next((band for band in bands if basis >= flt(band.min_sales)
+                               and (not flt(band.max_sales) or basis < flt(band.max_sales))), None)
                 for m, portion in _spread(award, months, weights):
                     amount_by_month[m] += portion
+                    calculation_details[m] = {
+                        "period_basis": _money(basis), "period_award": _money(award),
+                        "period": rule.target_period, "tier_method": rule.tier_method,
+                        "tier_percentage": flt(chosen.discount_percentage) if chosen else None,
+                        "tier_minimum": flt(chosen.min_sales) if chosen else None,
+                        "tier_bonus": flt(chosen.fixed_bonus) if chosen else 0,
+                        "period_start": MONTHS[months[0]], "period_end": MONTHS[months[-1]],
+                    }
+
+        for m, val in amount_by_month.items():
+            if rule.settlement_type == "With Sales Collection":
+                year_offset, settlement_month = divmod(m + lag, 12)
+                settlement_year = year + year_offset
+            else:
+                settlement_month = M_INDEX[rule.settlement_month]
+                settlement_year = int(rule.settlement_year)
+            sales_discount_details[m].append({
+                "rule": rule.rule_code, "title": rule.rule_title,
+                "type": rule.calculation_type, "basis": _money(weights[m]),
+                "base_type": rule.base_type,
+                "scope": rule.item_code or rule.item_group or rule.scope_type,
+                "percentage": flt(rule.percentage),
+                "fixed_amount": flt(rule.fixed_amount), "fixed_frequency": rule.fixed_frequency,
+                "month_count": end - start + 1, "discount": _money(val),
+                "settlement_month": MONTHS[settlement_month], "settlement_year": settlement_year,
+                **calculation_details.get(m, {}),
+            })
 
         if rule.settlement_type == "With Sales Collection":
             for m, val in amount_by_month.items():
@@ -241,6 +276,7 @@ def calculate_year(plan):
         "year": year, "lag": lag, "count": count, "sales": sales,
         "expected_collections": sales_schedule, "collection_discounts": allocations,
         "discounts_by_sale_month": discounts_by_sale_month, "discount_details": ledgers,
+        "sales_discount_details": sales_discount_details,
     }
 
 
@@ -280,6 +316,7 @@ def forecast(company, customer, year, draft_plan=None):
             "month": MONTHS[m], "gross_sales": _money(now["gross"]),
             "sales_after_item_discount": _money(now["after_item_discount"]),
             "commercial_discount_on_sales": _money(planned_discount),
+            "sales_discount_details": current["sales_discount_details"].get(m, []),
             "planned_net_revenue": _money(now["after_item_discount"] - planned_discount),
             "collections_prior_year": _money(old_collections),
             "collections_current_year": _money(new_collections),

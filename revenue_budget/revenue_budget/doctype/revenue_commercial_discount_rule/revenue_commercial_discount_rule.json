@@ -70,7 +70,7 @@
       "fieldname": "fixed_frequency",
       "fieldtype": "Select",
       "label": "Fixed Frequency",
-      "description": "Monthly = once each applicable month; Once = only one time in the first applicable sales month.",
+      "description": "Monthly = full amount each applicable month; Once = one total spread equally across applicable sales months.",
       "options": "\nMonthly\nOnce"
     },
     {
