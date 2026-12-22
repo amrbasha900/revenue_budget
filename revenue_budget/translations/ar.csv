@@ -1,0 +1,32 @@
+Revenue Budget Material Requirements,احتياجات الخامات من موازنة المبيعات
+BOM Tree,شجرة مكونات الصنف
+Finished Item,الصنف التام
+Finished Item Group,مجموعة الأصناف التامة
+Raw Material Group,مجموعة الخامات
+Quantity and Value,الكمية والقيمة
+Material Cost Source,مصدر تكلفة الخامات
+Show Current Stock Quantity,عرض الرصيد الفعلي الحالي
+Item and Customer Filters,تصفية الأصناف والعملاء
+No matching material requirements,لا توجد احتياجات خامات مطابقة للاختيارات
+Loading report…,جارٍ تحميل التقرير…
+Unable to load material requirements,تعذر تحميل تقرير احتياجات الخامات
+Item / Group,الصنف أو المجموعة
+Current Stock Qty,الرصيد الفعلي الحالي
+Annual Qty,الكمية السنوية
+Annual Material Cost,تكلفة الخامات السنوية
+Stock Valuation,التقييم المخزني
+Unit Valuation Rate,سعر التقييم للوحدة
+Company and Fiscal Year are required.,اختَر الشركة والسنة المالية.
+Invalid report filter {0},اختيار غير صالح في الحقل {0}
+"Finished items excluded from quantities, costs and monthly shares because they have no accessible active default BOM ({0}): {1}","أصناف تامة مستبعدة من الكميات والتكلفة ونسب الشهر لعدم توفر قائمة مواد افتراضية نشطة يمكن قراءتها ({0}): {1}"
+"Materials without a usable rate ({0}). Affected costs are blank. Items: {1}","خامات لا يتوفر لها سعر ({0}). تُترك التكلفة المتأثرة فارغة. الأصناف: {1}"
+"Cannot expand BOM {0}. Check its quantities, component links, permissions and cycles.","تعذر تحليل قائمة المواد {0}. راجع الكميات وروابط المكونات والصلاحيات وتكرار القائمة داخل نفسها."
+"Too many report rows. Choose an item, category or group, or use the Raw Material view.","النتائج أكبر من حد العرض. حدّد صنفًا أو تصنيفًا أو مجموعة، أو اختر التجميع بالخامة."
+"Quantities use stock UOM. Assembly costs sum their raw materials. Stock valuation uses current warehouse balances, then the latest positive Stock Ledger valuation in accessible company warehouses when the current rate is unavailable.",تُعرض الكميات بوحدة المخزون. تكلفة كل صنف مُجمّع هي مجموع تكلفة خاماته. يعتمد التقييم على أرصدة المخازن الحالية، وعند تعذّر استخراج السعر يُستخدم آخر سعر تقييم موجب مسجّل في دفتر المخزون بمخازن الشركة المتاحة للمستخدم.
+"Multiple accessible default BOMs match item {0}: {1}","للصنف {0} عدة قوائم مواد افتراضية متاحة: {1}"
+Show Monthly Cost Share,عرض النسبة من إجمالي تكلفة خامات الشهر
+Cost Share %,نسبة التكلفة %
+"Share of all material costs for the company and month, before item and category filters.",نسبة من إجمالي تكلفة خامات الشركة في الشهر قبل تصفية الأصناف والتصنيفات.
+Monthly cost shares are blank where the total material cost is incomplete: {0},تُترك النسب فارغة في الشهور التي يتعذّر حساب إجمالي تكلفة خاماتها: {0}
+"Components with no BOM linked in their parent BOM, expanded using their default BOM ({0}): {1}","مكونات غير مربوطة بقائمة مواد داخل قائمة الصنف الأعلى، وتم تفكيكها بقائمة موادها الافتراضية ({0}): {1}"
+"Components kept as raw materials because their default BOM loops back to the product that uses them ({0}): {1}","مكونات بقيت كخامات لأن قائمة موادها الافتراضية ترجع إلى نفس المنتج الذي يستخدمها ({0}): {1}"
