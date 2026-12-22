@@ -114,12 +114,16 @@ def execute(filters=None):
     items, roots, boms = load_bom_data(filters.company, {r.finished_item for r in month_rows},
                                        include_cost=need_cost and not stock_cost, currency=currency)
     raw_groups = set(item_groups_in(filters.raw_material_group)) if filters.raw_material_group else None
+    lines = [line for bom in boms.values() for line in bom["components"]]
+    assembly = filters.raw_material if any(
+        line["bom_no"] and line["item_code"] == filters.raw_material for line in lines
+    ) else None
     stock = {}
     if filters.show_stock or stock_cost:
-        # Valuation needs only terminal materials. An on-hand column can also display assemblies.
+        # Valuation needs only terminal materials, and a chosen assembly is valued from all of its own. An on-hand column can also display assemblies.
         codes = set(items) if filters.show_stock else {
-            p["item_code"] for bom in boms.values() for p in bom["components"]
-            if not p["bom_no"] and (filters.show_monthly_share or (
+            p["item_code"] for p in lines
+            if not p["bom_no"] and (filters.show_monthly_share or assembly or (
                 (not filters.raw_material or p["item_code"] == filters.raw_material)
                 and (raw_groups is None or items[p["item_code"]]["item_group"] in raw_groups)
             ))
@@ -145,7 +149,8 @@ def execute(filters=None):
         recipes, unpriced = compile_recipes(boms, items, filters.raw_material, raw_groups, stock, stock_cost,
                                             need_cost, full_cost=filters.show_monthly_share)
         month_costs = monthly_material_costs(month_rows, roots, recipes) if filters.show_monthly_share else None
-        report = MaterialRequirements(filters, items, roots, recipes, stock, currency, _("Unassigned"), month_costs)
+        report = MaterialRequirements(filters, items, roots, recipes, stock, currency, _("Unassigned"), month_costs,
+                                      assembly)
         result = report.tree(demand) if filters.view == "BOM Tree" else report.grouped(demand)
     except InvalidBOM as error:
         frappe.throw(_("Cannot expand BOM {0}. Check its quantities, component links, permissions and cycles.")
@@ -157,6 +162,14 @@ def execute(filters=None):
     if missing:
         messages.append(warning("Finished items excluded from quantities, costs and monthly shares because they have no "
                                 "accessible active default BOM ({0}): {1}", missing, limit=None))
+    defaulted = {line["item_code"] for line in lines if line.get("default_bom")}
+    if defaulted:
+        messages.append(warning("Components with no BOM linked in their parent BOM, expanded using their default BOM "
+                                "({0}): {1}", defaulted))
+    looping = {line["item_code"] for line in lines if line.get("loop")}
+    if looping:
+        messages.append(warning("Components kept as raw materials because their default BOM loops back to the "
+                                "product that uses them ({0}): {1}", looping))
     if unpriced:
         messages.append(warning("Materials without a usable rate ({0}). Affected costs are blank. Items: {1}", unpriced))
     if month_costs is not None and None in month_costs:

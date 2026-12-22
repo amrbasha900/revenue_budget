@@ -168,7 +168,63 @@ class TestMaterialRequirements(unittest.TestCase):
         self.assertEqual(roots, {"V": "t", "B": "b"})
         self.assertEqual(set(items), {"V", "B", "Template", "X", "S", "Y"})
         self.assertEqual([r["bom_no"] for r in boms["t"]["components"]], ["old-submitted", None])
-        self.assertEqual(sum(dt == "BOM" for dt, _, _ in calls), 2)
+        # Finished defaults, the linked revision, then a default lookup for the unlinked leaf Y.
+        self.assertEqual([f[-1][1:] for dt, _, f in calls if dt == "BOM"],
+                         [["item", "in", ["B", "Template", "V"]], ["name", "in", ["old-submitted"]],
+                          ["item", "in", ["Y"]]])
+
+    def load(self, components, finished):
+        """Load real source rows: BOM name -> (item, [(component, linked BOM, do not explode)])."""
+        def query(dt, fields, filters, **kwargs):
+            field, _, keys = filters[-1][1:]
+            if dt == "Item":
+                return [frappe._dict(name=key, item_name=key, item_group="G", stock_uom="Nos", variant_of=None)
+                        for key in keys]
+            return [frappe._dict(name=name, item=item, quantity=1, company="Test", idx=idx, item_code=code,
+                                 bom_no=child, do_not_explode=stop, stock_qty=2)
+                    for name, (item, lines) in components.items()
+                    if (item if field == "item" else name) in keys
+                    for idx, (code, child, stop) in enumerate(lines)]
+
+        with patch.object(sources.frappe, "has_permission"), patch.object(sources.frappe, "get_list", query):
+            return sources.load_bom_data("Test", finished, include_cost=False)
+
+    def test_unlinked_component_is_expanded_with_its_default_bom(self):
+        _, roots, boms = self.load({
+            "P1": ("P", [("SEMI", None, 0), ("STOP", None, 1)]),
+            "SEMI1": ("SEMI", [("BULK", None, 0)]),
+            "BULK1": ("BULK", [("RAW", None, 0)]),
+            "STOP1": ("STOP", [("RAW", None, 0)]),
+        }, {"P"})
+        self.assertEqual(roots, {"P": "P1"})
+        self.assertEqual({name: [line["bom_no"] for line in bom["components"]] for name, bom in boms.items()},
+                         {"P1": ["SEMI1", None], "SEMI1": ["BULK1"], "BULK1": [None]})
+
+    def test_default_bom_that_loops_back_keeps_the_component_as_raw(self):
+        _, _, boms = self.load({
+            "P1": ("P", [("BULK", None, 0)]), "BULK1": ("BULK", [("P", "P1", 0)]),
+            "Q1": ("Q", [("BULK", None, 0)]),
+        }, {"P", "Q"})
+        self.assertEqual(set(boms), {"P1", "Q1"})
+        for bom in boms.values():
+            self.assertIsNone(bom["components"][0]["bom_no"])
+            self.assertTrue(bom["components"][0]["loop"])
+
+    def test_chosen_assembly_is_listed_under_its_finished_products(self):
+        _, rows, _ = self.run_report(raw_material="S")
+        self.assertEqual([(r["label"], r["indent"]) for r in rows], [("A", 0), ("S", 1), ("B", 0), ("S", 1)])
+        self.assertEqual([(r["qty_1"], r["value_1"]) for r in rows], [(10, 135), (5, 135), (4, 216), (8, 216)])
+        for view in report.VIEWS[1:]:
+            with self.subTest(view=view):
+                _, rows, _ = self.run_report(view=view, raw_material="S")
+                self.assertEqual(sum(r["value_1"] for r in rows if not r["indent"]), 351)
+                self.assertEqual(sum(r["qty_1"] for r in rows if r["label"] == "S"), 13)
+        _, rows, _ = self.run_report(view="Finished Item", raw_material="S", rate_source="Stock Valuation")
+        self.assertEqual([r["label"] for r in rows], ["A", "S", "B", "S"])
+        self.assertEqual(self.stock.call_args.args[1], {"X", "Y"})
+        # Five S consume 20 X at 3 and 5 Y at 7.
+        self.assertEqual(rows[0]["value_1"], 95)
+        self.assertNotIn("valuation_rate", rows[1])
 
     def test_shared_paths_are_merged_before_descending_in_summary(self):
         self.rows[:] = self.rows[:1]

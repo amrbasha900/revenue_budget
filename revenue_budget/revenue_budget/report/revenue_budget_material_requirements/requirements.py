@@ -66,7 +66,13 @@ class Totals:
 
 
 def compile_recipes(boms, items, raw_material, raw_groups, stock, stock_cost, need_cost, full_cost=False):
-    """Child-first order allows shared subassemblies to be costed and filtered once."""
+    """Child-first order allows shared subassemblies to be costed and filtered once.
+
+    An assembly chosen as the raw material ends its branch: it is reported as one requirement at its
+    complete cost, under the finished items that use it, instead of being split into its own materials.
+    """
+    # Costs below the chosen assembly are outside the selection, so they need the unfiltered total.
+    full_cost = full_cost or bool(raw_material)
     def matches_bom(code, name):
         return name in boms and boms[name]["item"] in (code, items[code].get("variant_of"))
 
@@ -101,6 +107,11 @@ def compile_recipes(boms, items, raw_material, raw_groups, stock, stock_cost, ne
                 selected = bool(recipes[child].parts)
                 rate = recipes[child].unit_cost
                 full_rate = recipes[child].full_unit_cost
+                if raw_material == code:
+                    selected = raw_groups is None or items[code]["item_group"] in raw_groups
+                    child, rate = None, full_rate
+                    if selected and need_cost and rate is None:
+                        unpriced.add(code)
             else:
                 selected = (not raw_material or raw_material == code) and (
                     raw_groups is None or items[code]["item_group"] in raw_groups
@@ -125,7 +136,8 @@ def compile_recipes(boms, items, raw_material, raw_groups, stock, stock_cost, ne
 
 
 class MaterialRequirements:
-    def __init__(self, filters, items, roots, recipes, stock, currency, unassigned, month_costs=None):
+    def __init__(self, filters, items, roots, recipes, stock, currency, unassigned, month_costs=None,
+                 assembly=None):
         self.filters = filters
         self.items = items
         self.roots = roots
@@ -134,6 +146,7 @@ class MaterialRequirements:
         self.currency = currency
         self.unassigned = unassigned
         self.month_costs = month_costs
+        self.assembly = assembly  # Costed from its BOM, so no single stock valuation rate applies.
         self.rows = []
 
     def append(self, label, parent, depth, code=None, qty=None, value=None, uom=None, *, is_material=False):
@@ -144,7 +157,7 @@ class MaterialRequirements:
         if code:
             item = self.items[code]
             row.update(item_code=code, item_name=item["item_name"], uom=item["stock_uom"])
-            if is_material and self.filters.rate_source == "Stock Valuation":
+            if is_material and code != self.assembly and self.filters.rate_source == "Stock Valuation":
                 row["valuation_rate"] = self.stock.get(code, {}).get("rate")
             if self.filters.show_stock:
                 row["stock_qty"] = self.stock.get(code, {}).get("qty", 0.0)

@@ -28,3 +28,5 @@ Show Monthly Cost Share,عرض النسبة من إجمالي تكلفة خام�
 Cost Share %,نسبة التكلفة %
 "Share of all material costs for the company and month, before item and category filters.",نسبة من إجمالي تكلفة خامات الشركة في الشهر قبل تصفية الأصناف والتصنيفات.
 Monthly cost shares are blank where the total material cost is incomplete: {0},تُترك النسب فارغة في الشهور التي يتعذّر حساب إجمالي تكلفة خاماتها: {0}
+"Components with no BOM linked in their parent BOM, expanded using their default BOM ({0}): {1}","مكونات غير مربوطة بقائمة مواد داخل قائمة الصنف الأعلى، وتم تفكيكها بقائمة موادها الافتراضية ({0}): {1}"
+"Components kept as raw materials because their default BOM loops back to the product that uses them ({0}): {1}","مكونات بقيت كخامات لأن قائمة موادها الافتراضية ترجع إلى نفس المنتج الذي يستخدمها ({0}): {1}"
