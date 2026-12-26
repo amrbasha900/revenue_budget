@@ -51,7 +51,7 @@
    "fieldname": "material_source",
    "fieldtype": "Select",
    "label": "Material Cost Source",
-   "options": "Manual\nBOM",
+   "options": "Manual\nBOM\nPrice List",
    "default": "Manual",
    "in_list_view": 1,
    "columns": 1
@@ -200,7 +200,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-26 17:10:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan Item",

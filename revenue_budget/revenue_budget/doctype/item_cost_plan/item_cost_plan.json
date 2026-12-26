@@ -18,7 +18,7 @@
   "currency",
   "sb_file",
   "file",
-  "buying_price_list",
+  "material_price_list",
   "price_date",
   "cb_file",
   "file_hash",
@@ -155,15 +155,17 @@
    "no_copy": 1
   },
   {
-   "fieldname": "buying_price_list",
+   "fieldname": "material_price_list",
    "fieldtype": "Link",
-   "label": "Buying Price List",
-   "options": "Price List"
+   "label": "Material Price List",
+   "options": "Price List",
+   "description": "Starts from Revenue Budget Settings. Items whose material cost source is Price List are priced from it."
   },
   {
    "fieldname": "price_date",
    "fieldtype": "Date",
-   "label": "Price Date"
+   "label": "Price Date",
+   "description": "The prices in force on this date are used. Left empty, the first day of the month."
   },
   {
    "fieldname": "cb_file",
@@ -330,7 +332,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-26 17:10:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan",

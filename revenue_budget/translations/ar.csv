@@ -144,3 +144,13 @@ Return Quantity Change,تعديل كمية المرتجع
 Packing Materials Item Group,مجموعة أصناف مواد التعبئة
 Allow the Preparer to Approve the Cost Plan,السماح للمُعد باعتماد خطة التكلفة
 Whole Unit Quantities,كميات بوحدات صحيحة
+Material Price List,قائمة أسعار الخامات
+Unit Price,سعر الوحدة
+"Buying price list for planned material prices. New cost plans start with it, and the Material Requirements report prices from it when its cost source is Price List.",قائمة أسعار الشراء لأسعار الخامات المخططة. خطط التكلفة الجديدة تبدأ بها، وتقرير احتياجات الخامات يسعّر منها عند اختيار مصدر التكلفة قائمة الأسعار.
+Starts from Revenue Budget Settings. Items whose material cost source is Price List are priced from it.,تبدأ من إعدادات موازنة الإيرادات. الأصناف التي مصدر تكلفة خاماتها قائمة الأسعار تُسعَّر منها.
+"The prices in force on this date are used. Left empty, the first day of the month.",تُستخدم الأسعار السارية في هذا التاريخ. إذا تُرك فارغًا يُستخدم أول يوم في الشهر.
+"Choose a material price list on the plan, or change the material cost source.",اختر قائمة أسعار الخامات على الخطة أو غيّر مصدر تكلفة الخامات.
+No price in {0} on {1} for: {2},لا يوجد سعر في {0} بتاريخ {1} للخامات: {2}
+Set the Material Price List in Revenue Budget Settings to use the Price List cost source.,حدد قائمة أسعار الخامات في إعدادات موازنة الإيرادات لاستخدام مصدر التكلفة قائمة الأسعار.
+{0} is not an enabled buying price list.,{0} ليست قائمة أسعار شراء مفعّلة.
+The material price list is in {0}. Add a buying exchange rate from {0} to {1} dated on or before {2}.,قائمة أسعار الخامات بعملة {0}. أضف سعر صرف شراء من {0} إلى {1} بتاريخ {2} أو قبله.

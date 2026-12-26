@@ -11,10 +11,12 @@ from .budget import get_budget_rows, item_groups_in
 from .requirements import InvalidBOM, MaterialRequirements, ReportTooLarge, compile_recipes, zeros
 from .sources import load_bom_data, load_stock
 
+from revenue_budget.material_prices import default_price_list, price_list_rates
+
 
 VIEWS = ("BOM Tree", "Raw Material", "Finished Item", "Customer Category", "Finished Item Group", "Raw Material Group")
 DISPLAYS = ("Quantity and Value", "Quantity", "Value")
-RATE_SOURCES = ("BOM", "Stock Valuation")
+RATE_SOURCES = ("BOM", "Stock Valuation", "Price List")
 
 
 def report_filters(filters):
@@ -40,6 +42,15 @@ def report_filters(filters):
     return result
 
 
+def planned_prices(lines, on_date, currency):
+    """Rates of the terminal materials from the settings price list, shaped like the stock rates."""
+    price_list = default_price_list()
+    if not price_list:
+        frappe.throw(_("Set the Material Price List in Revenue Budget Settings to use the Price List cost source."))
+    codes = {line["item_code"] for line in lines if not line["bom_no"]}
+    return {code: {"rate": rate} for code, rate in price_list_rates(price_list, codes, on_date, currency).items()}
+
+
 def get_columns(filters, start_month):
     def column(key, label, width, fieldtype="Data"):
         result = dict(fieldname=key, label=label, fieldtype=fieldtype, width=width)
@@ -52,8 +63,9 @@ def get_columns(filters, start_month):
         column("item_name", _("Item Name"), 200),
         column("uom", _("Stock UOM"), 85),
     ]
-    if filters.rate_source == "Stock Valuation":
-        rate_column = column("valuation_rate", _("Unit Valuation Rate"), 150, "Currency")
+    if filters.rate_source in ("Stock Valuation", "Price List"):
+        label = _("Unit Valuation Rate") if filters.rate_source == "Stock Valuation" else _("Unit Price")
+        rate_column = column("valuation_rate", label, 150, "Currency")
         rate_column["precision"] = 6
         columns.append(rate_column)
     if filters.show_stock:
@@ -109,10 +121,11 @@ def execute(filters=None):
     if filters.show_monthly_share and (filters.finished_item or filters.finished_item_group or filters.customer_category):
         month_rows = get_budget_rows({"company": filters.company, "fiscal_year": filters.fiscal_year})
     stock_cost = filters.rate_source == "Stock Valuation"
+    list_cost = filters.rate_source == "Price List"
     need_cost = stock_cost or filters.display != "Quantity" or filters.show_monthly_share
     currency = frappe.db.get_value("Company", filters.company, "default_currency")
     items, roots, boms = load_bom_data(filters.company, {r.finished_item for r in month_rows},
-                                       include_cost=need_cost and not stock_cost, currency=currency)
+                                       include_cost=need_cost and not (stock_cost or list_cost), currency=currency)
     raw_groups = set(item_groups_in(filters.raw_material_group)) if filters.raw_material_group else None
     lines = [line for bom in boms.values() for line in bom["components"]]
     assembly = filters.raw_material if any(
@@ -146,11 +159,14 @@ def execute(filters=None):
         demand[(group, code)][MONTHS.index(row.budget_month)] += float(row.qty)
 
     try:
-        recipes, unpriced = compile_recipes(boms, items, filters.raw_material, raw_groups, stock, stock_cost,
-                                            need_cost, full_cost=filters.show_monthly_share)
+        rates = stock
+        if list_cost:
+            rates = planned_prices(lines, start, currency) if need_cost else {}
+        recipes, unpriced = compile_recipes(boms, items, filters.raw_material, raw_groups, rates,
+                                            stock_cost or list_cost, need_cost, full_cost=filters.show_monthly_share)
         month_costs = monthly_material_costs(month_rows, roots, recipes) if filters.show_monthly_share else None
         report = MaterialRequirements(filters, items, roots, recipes, stock, currency, _("Unassigned"), month_costs,
-                                      assembly)
+                                      assembly, prices=rates if list_cost else None)
         result = report.tree(demand) if filters.view == "BOM Tree" else report.grouped(demand)
     except InvalidBOM as error:
         frappe.throw(_("Cannot expand BOM {0}. Check its quantities, component links, permissions and cycles.")

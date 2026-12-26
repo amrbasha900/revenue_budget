@@ -21,7 +21,7 @@ revenue_budget.material_requirements = (() => {
         "Finished Item Group", "Raw Material Group"]),
       select("display", "Display", ["Quantity and Value", "Quantity", "Value"]),
       {fieldtype: "Column Break"},
-      select("rate_source", "Material Cost Source", ["BOM", "Stock Valuation"]),
+      select("rate_source", "Material Cost Source", ["BOM", "Stock Valuation", "Price List"]),
       {fieldname: "show_stock", label: __("Show Current Stock Quantity"), fieldtype: "Check"},
       {fieldname: "show_monthly_share", label: __("Show Monthly Cost Share"), fieldtype: "Check",
         description: __("Share of all material costs for the company and month, before item and category filters.")},

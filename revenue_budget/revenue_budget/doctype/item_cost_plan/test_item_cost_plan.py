@@ -5,8 +5,8 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.tests.utils import (
-	SAMPLE_SHARES, SAMPLE_TOTALS, ensure_user, make_budget, make_change, make_cost_plan, make_sample_sales,
-	setup_cost_master_data, setup_master_data,
+	SAMPLE_SHARES, SAMPLE_TOTALS, ensure_item, ensure_price_list, ensure_user, make_bom, make_budget, make_change,
+	make_cost_plan, make_sample_sales, set_price, setup_cost_master_data, setup_master_data,
 )
 
 CHECKER = "rb.cost.checker@example.com"
@@ -184,3 +184,56 @@ class TestItemCostPlan(FrappeTestCase):
 		make_change(budgets[0], "Remove Item", [dict(item_code="RB-ITEM-B")])
 		with self.assertRaisesRegex(frappe.ValidationError, "No approved sales line"):
 			make_cost_plan(self.data, submit=False)
+
+	# ---- material prices from the price list
+	def priced_plan(self, prices):
+		"""RB-ITEM-E sells 100 units; its BOM for 10 units takes 20 of RB-MAT-X and 10 of the packing RB-MAT-Y."""
+		if not frappe.db.exists("Item Group", "RB Packing"):
+			root = frappe.db.get_value("Item Group", {"parent_item_group": ["in", ["", None]]}, "name")
+			frappe.get_doc({"doctype": "Item Group", "item_group_name": "RB Packing", "parent_item_group": root}).insert(ignore_permissions=True)
+		for code, group in (("RB-ITEM-E", None), ("RB-MAT-X", None), ("RB-MAT-Y", "RB Packing")):
+			ensure_item(code, group)
+		frappe.db.set_value("Item", "RB-MAT-Y", "item_group", "RB Packing")
+		ensure_price_list("RB Budget Materials")
+		for item_code, rate in prices.items():
+			set_price("RB Budget Materials", item_code, rate)
+		make_bom("RB-ITEM-E", [("RB-MAT-X", 20, 3), ("RB-MAT-Y", 10, 1)], quantity=10)
+		frappe.db.set_single_value("Revenue Budget Settings", {"material_price_list": "RB Budget Materials", "packing_item_group": "RB Packing"})
+		make_budget(self.data, items=[dict(item_code="RB-ITEM-E", planned_qty=100, planned_rate=40)])
+		plan = frappe.new_doc("Item Cost Plan")
+		plan.update({"company": self.data.company, "fiscal_year": self.data.fiscal_year, "budget_month": "January"})
+		return plan.insert()
+
+	def test_materials_are_priced_from_the_settings_price_list(self):
+		plan = self.priced_plan({"RB-MAT-X": 5, "RB-MAT-Y": 1.5})
+		row = plan.items[0]
+		self.assertEqual((plan.material_price_list, str(plan.price_date)), ("RB Budget Materials", "2027-01-01"))
+		self.assertEqual((row.item_code, row.material_source, row.exception or ""), ("RB-ITEM-E", "Price List", ""))
+		# 2 raw at 5 and 1 packing at 1.5 for each unit, not the BOM's own 3 and 1.
+		self.assertEqual((row.raw_unit_cost, row.pack_unit_cost, row.cogs), (10, 1.5, 1150))
+		parts = {key: value["cogs"] for key, value in json.loads(row.components).items()}
+		self.assertEqual(parts, {"RAW": 1000, "PACK": 150})
+		# The same item priced from its BOM keeps the BOM's saved amounts.
+		row.material_source = "BOM"
+		plan.save()
+		self.assertEqual((plan.items[0].raw_unit_cost, plan.items[0].pack_unit_cost), (6, 1))
+
+	def test_material_without_a_price_blocks_approval(self):
+		plan = self.priced_plan({"RB-MAT-X": 5})
+		row = plan.items[0]
+		self.assertIn("RB-MAT-Y", row.exception)
+		self.assertEqual((row.raw_unit_cost, row.pack_unit_cost), (0, 0))
+		frappe.db.set_single_value("Revenue Budget Settings", "allow_cost_plan_self_approval", 1)
+		with self.assertRaises(frappe.ValidationError):
+			plan.submit()
+
+	def test_plan_without_a_price_list_keeps_manual_costs(self):
+		frappe.db.set_single_value("Revenue Budget Settings", "material_price_list", None)
+		make_budget(self.data, items=[dict(item_code="RB-ITEM-C", planned_qty=10, planned_rate=30)])
+		plan = frappe.new_doc("Item Cost Plan")
+		plan.update({"company": self.data.company, "fiscal_year": self.data.fiscal_year, "budget_month": "January"})
+		plan.append("items", {"item_code": "RB-ITEM-C", "material_source": "Price List"})
+		plan.insert()
+		self.assertIsNone(plan.material_price_list)
+		self.assertIn("Choose a material price list", plan.items[0].exception)
+

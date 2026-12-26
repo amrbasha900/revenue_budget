@@ -82,6 +82,26 @@ class TestMaterialRequirements(unittest.TestCase):
         self.assertEqual(rows[0]["value_3"], 0)
         self.assertNotIn("stock_qty", rows[0])
 
+    def test_price_list_source_prices_materials_from_the_settings_list(self):
+        asked = {}
+
+        def rates(price_list, codes, on_date, currency):
+            asked.update(price_list=price_list, codes=set(codes), on_date=on_date, currency=currency)
+            return {"X": 4}
+
+        with patch.object(report, "default_price_list", lambda: "Budget 2027"), patch.object(report, "price_list_rates", rates):
+            columns, rows, warning = self.run_report(view="Raw Material", rate_source="Price List")
+        self.assertEqual(asked, dict(price_list="Budget 2027", codes={"X", "Y"}, on_date="2026-07-01", currency="EGP"))
+        by_item = {row["item_code"]: row for row in rows}
+        self.assertEqual((by_item["X"]["qty_1"], by_item["X"]["valuation_rate"], by_item["X"]["value_1"]), (82, 4, 328))
+        self.assertIsNone(by_item["Y"]["valuation_rate"])
+        self.assertIn("Y", warning)
+        self.assertEqual(next(c["label"] for c in columns if c["fieldname"] == "valuation_rate"), "Unit Price")
+        self.stock.assert_not_called()
+        with patch.object(report, "default_price_list", lambda: None):
+            with self.assertRaisesRegex(ValueError, "Material Price List"):
+                self.run_report(rate_source="Price List")
+
     def test_raw_group_filter_prunes_tree_and_keeps_batch_scale(self):
         _, rows, _ = self.run_report(raw_material_group="Packaging")
         self.assertEqual([r["label"] for r in rows], ["A", "S", "Y", "B", "S", "Y"])

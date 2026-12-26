@@ -75,6 +75,36 @@ def ensure_item(code, item_group=None, must_be_whole=None):
 	return code
 
 
+def ensure_price_list(name, currency="EGP", buying=1):
+	if not frappe.db.exists("Price List", name):
+		frappe.get_doc(
+			{"doctype": "Price List", "price_list_name": name, "currency": currency, "buying": buying, "selling": 0 if buying else 1, "enabled": 1}
+		).insert(ignore_permissions=True)
+	return name
+
+
+def set_price(price_list, item_code, rate, **more):
+	return frappe.get_doc(
+		{"doctype": "Item Price", "price_list": price_list, "item_code": item_code, "price_list_rate": rate, **more}
+	).insert(ignore_permissions=True)
+
+
+def make_bom(item_code, materials, quantity=1, company=COMPANY_A, price_list="RB BOM Prices"):
+	"""A submitted default BOM costed from its own price list: materials is a list of (item, qty per `quantity`, rate)."""
+	ensure_price_list(price_list)
+	for code, _qty, rate in materials:
+		set_price(price_list, code, rate)
+	bom = frappe.get_doc(
+		{
+			"doctype": "BOM", "item": item_code, "company": company, "quantity": quantity, "is_default": 1, "is_active": 1,
+			"currency": "EGP", "rm_cost_as_per": "Price List", "buying_price_list": price_list, "plc_conversion_rate": 1,
+			"items": [{"item_code": code, "qty": qty} for code, qty, _rate in materials],
+		}
+	).insert(ignore_permissions=True)
+	bom.submit()
+	return bom
+
+
 def ensure_category(title, company):
 	if not frappe.db.exists("Revenue Budget Customer Category", title):
 		frappe.get_doc(

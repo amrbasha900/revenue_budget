@@ -137,7 +137,8 @@ def compile_recipes(boms, items, raw_material, raw_groups, stock, stock_cost, ne
 
 class MaterialRequirements:
     def __init__(self, filters, items, roots, recipes, stock, currency, unassigned, month_costs=None,
-                 assembly=None):
+                 assembly=None, prices=None):
+        self.prices = prices or {}  # Planned price per material when the cost source is the price list.
         self.filters = filters
         self.items = items
         self.roots = roots
@@ -159,6 +160,8 @@ class MaterialRequirements:
             row.update(item_code=code, item_name=item["item_name"], uom=item["stock_uom"])
             if is_material and code != self.assembly and self.filters.rate_source == "Stock Valuation":
                 row["valuation_rate"] = self.stock.get(code, {}).get("rate")
+            elif is_material and code != self.assembly and self.filters.rate_source == "Price List":
+                row["valuation_rate"] = self.prices.get(code, {}).get("rate")
             if self.filters.show_stock:
                 row["stock_qty"] = self.stock.get(code, {}).get("qty", 0.0)
         elif uom:

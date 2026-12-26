@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, cint, cstr, flt, now_datetime
 from frappe.utils.nestedset import get_descendants_of
 
-from revenue_budget import cost_file, costing
+from revenue_budget import cost_file, costing, material_prices
 from revenue_budget.budget_utils import company_abbr, currency_precision, get_settings, money, period_dates
 from revenue_budget.plan_data import approved_sales, sales_fingerprint
 
@@ -48,6 +48,8 @@ class ItemCostPlan(Document):
 		self.prepared_by = self.prepared_by or frappe.session.user
 		if self.supersedes and not (self.revision_reason or "").strip():
 			frappe.throw(_("A revision needs a reason."))
+		if self.is_new() and not self.material_price_list:
+			self.material_price_list = material_prices.default_price_list()
 		self.recalculate()
 
 	# ---- calculation
@@ -108,11 +110,13 @@ class ItemCostPlan(Document):
 		if len(rows) != len(self.items):
 			frappe.throw(_("An item appears twice in the item costing table."))
 		for item_code in sorted({*sold, *conversion, *opening} - set(rows)):
-			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": "Manual"})
+			source = "Price List" if self.material_price_list else "Manual"
+			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": source})
 		settings = get_settings()
 		packing = set()
 		if settings.packing_item_group:
 			packing = {settings.packing_item_group, *get_descendants_of("Item Group", settings.packing_item_group)}
+		prices = self.material_prices()
 		for row in self.items:
 			row.stock_uom = frappe.get_cached_value("Item", row.item_code, "stock_uom")
 			components = None
@@ -129,16 +133,42 @@ class ItemCostPlan(Document):
 			elif row.production_qty_source != "Manual":
 				row.production_qty = costing.required_production(sold.get(row.item_code, 0), row.opening_qty, row.target_closing_qty)
 				row.production_qty_source = "Sales + target closing - opening"
-			if row.material_source == "BOM":
-				found = costing.bom_unit_costs(row.item_code, packing)
+			found = problem = None
+			if row.material_source in ("BOM", "Price List"):
+				from_list = row.material_source == "Price List"
+				if from_list and not self.material_price_list:
+					problem = _("Choose a material price list on the plan, or change the material cost source.")
+				else:
+					found = costing.bom_unit_costs(row.item_code, packing, prices if from_list else None)
+					if not found:
+						problem = _("No active default BOM for this item.")
+					elif found.unpriced:
+						problem = _("No price in {0} on {1} for: {2}").format(
+							self.material_price_list, frappe.format(self.price_date, {"fieldtype": "Date"}), ", ".join(found.unpriced)
+						)
+				# A partly priced item would look cheaper than it is, so it shows no material cost at all.
+				usable = found and not problem
 				row.bom = found.bom if found else None
-				row.raw_unit_cost = found.raw_unit_cost if found else 0
-				row.pack_unit_cost = found.pack_unit_cost if found else 0
+				row.raw_unit_cost = found.raw_unit_cost if usable else 0
+				row.pack_unit_cost = found.pack_unit_cost if usable else 0
 			else:
 				row.bom = None
 			costing.cost_item(row, conversion.get(row.item_code, {}), sold.get(row.item_code, 0), components, precision)
-			if row.material_source == "BOM" and not row.bom:
-				row.exception = "\n".join(filter(None, [row.exception, _("No active default BOM for this item.")]))
+			if problem:
+				row.exception = "\n".join(filter(None, [row.exception, problem]))
+
+	def material_prices(self):
+		"""Prices of every material used by the items priced from the plan's price list."""
+		if not self.material_price_list:
+			self.price_date = None
+			return {}
+		self.price_date = self.price_date or self.period_start
+		codes = set()
+		for row in self.items:
+			materials = costing.bom_materials(row.item_code) if row.material_source == "Price List" else None
+			if materials:
+				codes.update(line.item_code for line in materials.rows)
+		return material_prices.price_list_rates(self.material_price_list, codes, self.price_date, self.currency)
 
 	def previous_plan(self):
 		name = frappe.db.get_value(

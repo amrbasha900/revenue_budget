@@ -7,6 +7,7 @@
   "bulk_section",
   "whole_unit_quantities",
   "packing_item_group",
+  "material_price_list",
   "allow_cost_plan_self_approval"
  ],
  "fields": [
@@ -30,6 +31,13 @@
    "description": "BOM materials under this group count as packing; the rest count as raw materials."
   },
   {
+   "fieldname": "material_price_list",
+   "fieldtype": "Link",
+   "label": "Material Price List",
+   "options": "Price List",
+   "description": "Buying price list for planned material prices. New cost plans start with it, and the Material Requirements report prices from it when its cost source is Price List."
+  },
+  {
    "fieldname": "allow_cost_plan_self_approval",
    "fieldtype": "Check",
    "label": "Allow the Preparer to Approve the Cost Plan",
@@ -37,7 +45,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-26 17:10:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Settings",
