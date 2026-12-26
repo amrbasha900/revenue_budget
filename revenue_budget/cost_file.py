@@ -25,6 +25,10 @@ SHARE_COLUMNS = (
 TREATMENTS = ("ELIGIBLE_CONVERSION", "SELLING")
 BASES = ("GOOD_OUTPUT", "DIRECT_SALE", "SALES_VALUE")
 CHANNELS = {"LOCAL": "Local", "EXPORT": "Export"}
+# Where a retained amount may go. The plan books it as an expense of the period; any other destination
+# (stock, a deferral) would need a posting this plan does not make, so it is refused instead of ignored.
+PERIOD_EXPENSE = "Period expense"
+DESTINATIONS = {name: PERIOD_EXPENSE for name in ("period expense", "expense of the period", "مصروف الفترة", "مصروف فترة")}
 
 
 class Problems(list):
@@ -96,6 +100,10 @@ def amount(row, column, sheet, problems, precision, required=False):
 	return float(value)
 
 
+def destination(text):
+	return DESTINATIONS.get(" ".join(cstr(text).replace("_", " ").split()).lower())
+
+
 def resolve(doctype, number_field, text, company, cache):
 	"""A full id of this company, or its exact number when that number is unique in the company."""
 	key = (doctype, text)
@@ -143,12 +151,16 @@ def check(company, total_rows, share_rows, sales_lines, precision, problems):
 		retained = amount(row, "retained_amount", sheet, problems, precision)
 		if retained and not (row.get("retained_reason") and row.get("retained_destination")):
 			problems.add(sheet, no, "retained_reason", "", _("A retained amount needs a reason and a destination."))
+		elif retained and not destination(row.retained_destination):
+			problems.add(sheet, no, "retained_destination", row.retained_destination, _("Unknown destination. Use: {0}.").format(_(PERIOD_EXPENSE)))
+		if retained > monthly:
+			problems.add(sheet, no, "retained_amount", retained, _("More than the monthly amount."))
 		if line_id and line_id not in totals:
 			totals[line_id] = frappe._dict(
 				row_no=no, line_id=line_id, source_ref=row.get("source_ref"), account=account.name if account else None,
 				original_cost_center=centers["original_cost_center"], financial_cost_center=centers["financial_cost_center"],
 				cost_type=cost_type, treatment=treatment, monthly_amount=monthly, retained_amount=retained,
-				retained_reason=row.get("retained_reason"), retained_destination=row.get("retained_destination"),
+				retained_reason=row.get("retained_reason"), retained_destination=destination(row.get("retained_destination")) or row.get("retained_destination"),
 			)
 
 	by_row_id = {line.sales_row_id: line for line in sales_lines}

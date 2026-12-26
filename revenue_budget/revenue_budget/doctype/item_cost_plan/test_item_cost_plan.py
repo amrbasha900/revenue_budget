@@ -78,7 +78,13 @@ class TestItemCostPlan(FrappeTestCase):
 			make_cost_plan(self.data, totals=totals, submit=False)
 		frappe.db.rollback()
 		make_sample_sales(self.data)
-		totals[2][9], totals[2][10] = "Idle capacity approved by finance", "Period expense"
+		for unknown in ("Somewhere else", "Inventory"):
+			totals[2][9], totals[2][10] = "Idle capacity approved by finance", unknown
+			with self.assertRaisesRegex(frappe.ValidationError, "retained_destination"):
+				make_cost_plan(self.data, totals=totals, submit=False)
+			frappe.db.rollback()
+			make_sample_sales(self.data)
+		totals[2][10] = "PERIOD_EXPENSE"
 		plan = make_cost_plan(self.data, totals=totals)
 		self.assertEqual((plan.total_conversion, plan.total_retained, plan.total_cogs), (22500, 500, 100000))
 

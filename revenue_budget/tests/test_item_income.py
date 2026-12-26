@@ -9,7 +9,12 @@ from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget import qa_export, readiness
 from revenue_budget.revenue_budget.report.item_income_statement import item_income_statement
-from revenue_budget.tests.utils import make_cost_plan, make_sample_sales, setup_cost_master_data, setup_master_data
+from revenue_budget.api.epm_v1 import read_approved_plan
+from revenue_budget.item_income import grouped, statement
+from revenue_budget.tests.utils import (
+	SAMPLE_SHARES, SAMPLE_TOTALS, idle_power, make_budget, make_change, make_cost_plan, make_sample_sales,
+	setup_cost_master_data, setup_master_data,
+)
 
 NAMES = {"RB-ITEM-A": "H0015", "RB-ITEM-B": "H1029", "RB Test Nile": "NILE", "RB Test Safa": "SAFA"}
 # Rows of the joint benchmark (QA pack, PLAN basis) that this app owns.
@@ -97,3 +102,91 @@ class TestItemIncome(FrappeTestCase):
 		after = readiness.review(self.data.company, self.data.fiscal_year, "January")
 		self.assertTrue(after["ready"])
 		self.assertEqual((after["totals"]["NET"], after["totals"]["PRE_ADMIN"]), (170000, 58000))
+
+	# RB2: every pound of the postings reaches the profit once, whether or not a sale carries it
+	def company_figures(self):
+		"""The company's profit as the statement, the postings, the report and the export each give it."""
+		data = self.data
+		cells = grouped(statement(data.company, data.fiscal_year, "January"), "Company")[("ALL",)]
+		postings = round(sum(
+			row["signed_base_amount"] for row in read_approved_plan(data.company, "2027-01-01", "2027-01-31")["rows"] if row["layer"] == "POSTING"
+		), 2)
+		report = [row for row in item_income_statement.execute(self.filters(view="Company"))[1] if row.get("company")]
+		export = {(r[2], r[3], r[4]): float(r[5]) for r in qa_export.observed(data.company, data.fiscal_year, "January", NAMES)}
+		self.assertEqual(len(report), 1)
+		return cells, postings, report[0], export
+
+	def test_idle_capacity_is_a_period_expense_of_the_company(self):
+		make_sample_sales(self.data)
+		make_cost_plan(self.data, totals=idle_power())
+		cells, postings, report, export = self.company_figures()
+		self.assertEqual((cells["COGS"], cells["GROSS_PROFIT"], cells["PRE_ADMIN"]), (-100000, 70000, 57500))
+		self.assertEqual((postings, report["PRE_ADMIN"], export["COMPANY", "ALL", "PRE_ADMIN"]), (57500, 57500, 57500))
+		self.assertEqual((export["COMPANY", "ALL", "COGS"], export["ORIGINAL_CC", "1001", "OPERATING_PROFIT"]), (-100000, -500))
+		# It stands on its own row with its center and reason, and no item or customer carries any of it.
+		_columns, rows, _message = item_income_statement.execute(self.filters())
+		own = [row for row in rows if not row.get("item_code") and not row.get("customer")]
+		self.assertEqual([(row["PRE_ADMIN"], row["cost_center"]) for row in own], [(-500, self.data.factory)])
+		self.assertIn("Idle capacity", own[0]["reason"])
+		self.assertEqual(round(sum(row["PRE_ADMIN"] for row in rows), 2), 57500)
+		self.assertEqual(round(sum(row["PRE_ADMIN"] for row in rows if row not in own), 2), 58000)
+		for view in ("Item", "Customer"):
+			_columns, rows, _message = item_income_statement.execute(self.filters(view=view))
+			self.assertEqual((round(sum(row["PRE_ADMIN"] for row in rows), 2), len(rows)), (57500, 3))
+
+	def selling_case(self, linked):
+		"""Sales 10,000, cost of goods sold 6,000 and freight 1,000, of which `linked` belongs to the sale."""
+		make_budget(self.data, items=[dict(sales_row_id="SALE-01", item_code="RB-ITEM-A", planned_qty=500, planned_rate=20)])
+		totals = [SAMPLE_TOTALS[0], ["FREIGHT", "F-1", "RB Freight - RBTA", "3001", "3001", "FREIGHT", "SELLING", 1000, 1000 - linked, "Standing carrier contract", "Period expense"]]
+		shares = [SAMPLE_SHARES[0]]
+		if linked:
+			shares.append(["F-1", "FREIGHT", "RB-ITEM-A", linked, "Nos", "DIRECT_SALE", 500, "7101", "SALE-01", "RB Test Nile", "LOCAL"])
+		make_cost_plan(self.data, totals=totals, shares=shares, materials={"RB-ITEM-A": (12, 0)})
+
+	def test_retained_selling_cost_reaches_the_company_once(self):
+		for linked, attributed in ((800, 3200), (0, 4000)):
+			self.selling_case(linked)
+			cells, postings, report, export = self.company_figures()
+			self.assertEqual((cells["PRE_ADMIN"], postings, report["PRE_ADMIN"], export["COMPANY", "ALL", "PRE_ADMIN"]), (3000, 3000, 3000, 3000))
+			self.assertEqual((cells["NET"], cells["COGS"], cells["FREIGHT"]), (10000, -6000, -1000))
+			_columns, rows, _message = item_income_statement.execute(self.filters())
+			self.assertEqual([row["PRE_ADMIN"] for row in rows if row.get("customer")], [attributed])
+			self.assertEqual([row["PRE_ADMIN"] for row in rows if not row.get("customer")], [linked - 1000])
+			frappe.db.rollback()
+
+	def test_a_changed_sale_hides_the_profit_until_the_cost_plan_is_revised(self):
+		from revenue_budget.revenue_budget.doctype.item_cost_plan.item_cost_plan import create_revision
+
+		budgets = make_sample_sales(self.data)
+		plan = make_cost_plan(self.data)
+		make_change(budgets[0], "Price Change", [dict(item_code="RB-ITEM-A", new_rate=25)])
+		cells, _postings, report, export = self.company_figures()
+		# New sales with last week's cost is not a profit: the sales stay, every cost and profit is withheld.
+		self.assertEqual(cells["NET"], 184000)
+		for source in (cells, report):
+			self.assertEqual((source["COGS"], source["GROSS_PROFIT"], source["PRE_ADMIN"]), (None, None, None))
+		self.assertFalse([key for key in export if key[2] in ("COGS", "GROSS_PROFIT", "PRE_ADMIN", "OPERATING_PROFIT", "RAW", "FREIGHT")])
+		_columns, _rows, message = item_income_statement.execute(self.filters())
+		self.assertIn(plan.name, message)
+		self.assertFalse(readiness.review(self.data.company, self.data.fiscal_year, "January")["ready"])
+		frappe.get_doc("Item Cost Plan", create_revision(plan.name, "Price of the first item changed")).submit()
+		cells, postings, report, export = self.company_figures()
+		self.assertEqual((cells["PRE_ADMIN"], postings, report["PRE_ADMIN"], export["COMPANY", "ALL", "PRE_ADMIN"]), (72000, 72000, 72000, 72000))
+
+	def test_summary_separates_net_after_discount_from_final_net(self):
+		"""100 at 100 less 10%, exchange rate 2, 5 returned: 18,000, then 900, then 17,100 before any agreement discount."""
+		from revenue_budget.revenue_budget.report.revenue_budget_summary import revenue_budget_summary
+
+		if not frappe.db.exists("Currency", "USD"):
+			frappe.get_doc({"doctype": "Currency", "currency_name": "USD", "enabled": 1}).insert(ignore_permissions=True)
+		budget = make_budget(
+			self.data, currency="USD", exchange_rate=2, is_export=1,
+			items=[dict(item_code="RB-ITEM-A", planned_qty=100, planned_rate=100, planned_discount_percentage=10, planned_return_quantity=5)],
+		)
+		columns, rows = revenue_budget_summary.execute({"company": self.data.company, "fiscal_year": self.data.fiscal_year})
+		row = next(row for row in rows if row.budget == budget.name)
+		self.assertEqual((row.planned_net_revenue_base, row.return_base, row.planned_final_net_revenue_base), (18000, 900, 17100))
+		self.assertEqual((row.planned_net_revenue, row.planned_return_amount, row.planned_final_net_revenue), (9000, 450, 8550))
+		self.assertEqual((row.currency, row.base_currency), ("USD", "EGP"))
+		labels = {column["fieldname"]: column["label"] for column in columns}
+		self.assertNotEqual(labels["planned_net_revenue_base"], labels["planned_final_net_revenue_base"])

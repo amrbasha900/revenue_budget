@@ -124,9 +124,9 @@ class TestCommercialLines(FrappeTestCase):
 
 	def test_fiscal_year_limits_are_stated(self):
 		self.assertEqual(_year(self.data.fiscal_year), 2027)
-		if not frappe.db.exists("Fiscal Year", "RB-FY-JUL-2031"):
+		if not frappe.db.exists("Fiscal Year", "RB-FY-JUL-2061"):
 			frappe.get_doc(
-				{"doctype": "Fiscal Year", "year": "RB-FY-JUL-2031", "year_start_date": "2031-07-01", "year_end_date": "2032-06-30"}
+				{"doctype": "Fiscal Year", "year": "RB-FY-JUL-2061", "year_start_date": "2061-07-01", "year_end_date": "2062-06-30"}
 			).insert(ignore_permissions=True)
 		with self.assertRaisesRegex(frappe.ValidationError, "1 January"):
-			_year("RB-FY-JUL-2031")
+			_year("RB-FY-JUL-2061")

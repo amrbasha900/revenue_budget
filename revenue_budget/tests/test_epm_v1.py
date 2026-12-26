@@ -5,7 +5,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.api.epm_v1 import ROW_FIELDS, read_approved_plan
 from revenue_budget.tests.utils import (
-	ROLES_SALES, SAMPLE_SHARES, ensure_user, make_change, make_cost_plan, make_sample_sales,
+	ROLES_SALES, SAMPLE_SHARES, ensure_user, idle_power, make_change, make_cost_plan, make_sample_sales,
 	setup_cost_master_data, setup_master_data,
 )
 
@@ -84,6 +84,20 @@ class TestReadApprovedPlan(FrappeTestCase):
 		self.assertEqual(result["manifest"]["months"][0]["cost"]["name"], plan.name)
 		# Money never sits on a driver row.
 		self.assertFalse([row for row in result["rows"] if row["layer"] == "DRIVER" and row["signed_base_amount"]])
+
+	def test_retained_amount_explains_the_posting_and_is_not_added_to_it(self):
+		make_sample_sales(self.data)
+		make_cost_plan(self.data, totals=idle_power())
+		result = self.read()
+		self.assertEqual((result["status"], self.total(result, "POSTING")), ("COMPLETE", 57500))
+		self.assertEqual(self.total(result, "POSTING", original_cost_center=self.data.factory), -500)
+		self.assertEqual(self.total(result, "POSTING", event="COGS"), -100000)
+		retained = [row for row in result["rows"] if row["event"] == "RETAINED"]
+		self.assertEqual([(row["signed_base_amount"], row["receiving_cost_center"], row["coverage"]) for row in retained], [(-500, self.data.factory, "RETAINED")])
+		# What the sales carry plus what stays with the period is the postings, for every origin.
+		for root in {row["root_key"] for row in result["rows"] if row["event"] == "FACTORY_EXPENSE"}:
+			net = round(sum(row["signed_base_amount"] for row in result["rows"] if row["layer"] == "POSTING" and row["root_key"] == root), 2)
+			self.assertEqual(net, round(sum(row["signed_base_amount"] for row in retained if row["root_key"] == root), 2))
 
 	def test_rb09_fingerprint_follows_the_plan_not_the_order_or_language(self):
 		make_sample_sales(self.data)

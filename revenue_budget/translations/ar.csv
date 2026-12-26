@@ -154,3 +154,20 @@ No price in {0} on {1} for: {2},لا يوجد سعر في {0} بتاريخ {1} �
 Set the Material Price List in Revenue Budget Settings to use the Price List cost source.,حدد قائمة أسعار الخامات في إعدادات موازنة الإيرادات لاستخدام مصدر التكلفة قائمة الأسعار.
 {0} is not an enabled buying price list.,{0} ليست قائمة أسعار شراء مفعّلة.
 The material price list is in {0}. Add a buying exchange rate from {0} to {1} dated on or before {2}.,قائمة أسعار الخامات بعملة {0}. أضف سعر صرف شراء من {0} إلى {1} بتاريخ {2} أو قبله.
+Factory Cost Not Absorbed,تكلفة مصنع غير محمّلة على الإنتاج
+Not attributed to a sale: {0},غير منسوب لبيع: {0}
+Attributed to sales,المنسوب للمبيعات
+Belongs to no customer,لا يخص عميلًا
+Belongs to no item,لا يخص صنفًا
+Note,ملاحظة
+Cost and profit are withheld: see the message above,التكلفة والربح محجوبان: راجع الرسالة أعلاه
+The income statement gives {0} and the approved plan gives {1}. The profit is not shown until they agree.,قائمة الدخل تعطي {0} والخطة المعتمدة تعطي {1}. لا يُعرض الربح حتى يتطابقا.
+Unknown destination. Use: {0}.,وجهة غير معروفة. استخدم: {0}.
+Period expense,مصروف الفترة
+More than the monthly amount.,أكبر من مبلغ الشهر.
+Net After Line Discount,الصافي بعد خصم السطر
+Return Quantity,كمية المرتجع
+Net After Line Discount (Base),الصافي بعد خصم السطر (عملة الشركة)
+Returns and Agreement Discount (Base),المرتجعات وخصم الاتفاق (عملة الشركة)
+Final Net Revenue (Base),الصافي النهائي (عملة الشركة)
+Company Currency,عملة الشركة

@@ -1,5 +1,7 @@
 """Master data and builders shared by the revenue budget tests."""
 
+import copy
+
 import frappe
 from frappe.utils import getdate
 
@@ -67,7 +69,7 @@ def ensure_item(code, item_group=None, must_be_whole=None):
 				"doctype": "Item",
 				"item_code": code,
 				"item_name": code,
-				"item_group": item_group or frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+				"item_group": item_group or frappe.db.get_value("Item Group", {"is_group": 0}, "name", order_by="creation asc, name asc"),
 				"stock_uom": "Nos",
 				"is_stock_item": 1,
 			}
@@ -189,6 +191,15 @@ def ensure_account(company, name, root_type="Expense"):
 	return full
 
 
+def item_default(company, **values):
+	"""A defaults row that is valid on a site whose default warehouse belongs to another company."""
+	return {
+		"company": company,
+		"default_warehouse": frappe.db.get_value("Warehouse", {"company": company, "is_group": 0}, "name"),
+		**values,
+	}
+
+
 def ensure_cost_center(company, number, name):
 	found = frappe.db.get_value("Cost Center", {"company": company, "cost_center_number": number})
 	if found:
@@ -228,10 +239,17 @@ SAMPLE_SHARES = [
 SAMPLE_MATERIALS = {"RB-ITEM-A": (7.6, 1.8), "RB-ITEM-B": (25000 / 3500, 6000 / 3500)}
 
 
+def idle_power(destination="Period expense"):
+	"""The sample totals with 7,500 of power, of which 500 is idle capacity kept out of the product cost."""
+	totals = copy.deepcopy(SAMPLE_TOTALS)
+	totals[2][7:] = [7500, 500, "Idle capacity approved by finance", destination]
+	return totals
+
+
 def setup_cost_master_data(data):
 	"""Accounts and cost centers of the sample, with the product line as the items' selling cost center."""
 	company = data.company
-	for name in ("RB Labor - RBTA", "RB Power - RBTA", "RB Depreciation - RBTA", "RB Freight - RBTA", "RB Commission"):
+	for name in ("RB Labor", "RB Power", "RB Depreciation", "RB Freight", "RB Commission"):
 		ensure_account(company, name)
 	data.income_account = ensure_account(company, "RB Sales", "Income")
 	data.factory = ensure_cost_center(company, "1001", "RB Factory")
@@ -239,7 +257,7 @@ def setup_cost_master_data(data):
 	data.product_line = ensure_cost_center(company, "7101", "RB Herbs")
 	for code in ("RB-ITEM-A", "RB-ITEM-B"):
 		item = frappe.get_doc("Item", code)
-		row = next((row for row in item.item_defaults if row.company == company), None) or item.append("item_defaults", {"company": company})
+		row = next((row for row in item.item_defaults if row.company == company), None) or item.append("item_defaults", item_default(company))
 		if row.selling_cost_center != data.product_line or row.income_account != data.income_account:
 			row.selling_cost_center, row.income_account = data.product_line, data.income_account
 			item.save(ignore_permissions=True)

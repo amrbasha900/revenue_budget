@@ -2,7 +2,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.budget_utils import allocate, period_dates
-from revenue_budget.tests.utils import make_budget, make_change, setup_master_data
+from revenue_budget.tests.utils import item_default, make_budget, make_change, setup_master_data
 
 
 class TestCustomerRevenueBudget(FrappeTestCase):
@@ -153,7 +153,7 @@ class TestCustomerRevenueBudget(FrappeTestCase):
 		account = frappe.db.get_value("Account", {"company": company, "is_group": 0, "root_type": "Income"}, "name")
 		group = frappe.db.get_value("Item", "RB-ITEM-C", "item_group")
 		group_doc = frappe.get_doc("Item Group", group)
-		group_doc.append("item_group_defaults", {"company": company, "selling_cost_center": cost_center, "income_account": account})
+		group_doc.append("item_group_defaults", item_default(company, selling_cost_center=cost_center, income_account=account))
 		group_doc.save(ignore_permissions=True)
 		budget = make_budget(self.data, submit=False, items=[dict(item_code="RB-ITEM-C", planned_qty=1, planned_rate=10)])
 		self.assertEqual(budget.items[0].product_cost_center, cost_center)
