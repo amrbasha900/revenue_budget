@@ -1,56 +1,82 @@
 {
-  "doctype": "Workspace",
-  "name": "Revenue Budget",
-  "title": "Revenue Budget",
-  "module": "Revenue Budget",
-  "public": 1,
-  "is_hidden": 0,
-  "icon": "chart",
-  "content": "[{\"type\":\"header\",\"data\":{\"text\":\"Revenue Budget\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Dashboard\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Revenue Budget\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Change Request\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Summary\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Monthly Mix\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Mix Analysis\",\"col\":3}},{\"type\":\"header\",\"data\":{\"text\":\"Commercial Planning & Collection\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Annual Customer Commercial Plan\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"AR Estimated Collection\",\"col\":3}}]",
-  "shortcuts": [
-    {
-      "type": "DocType",
-      "link_to": "Customer Revenue Budget",
-      "label": "Customer Revenue Budget"
-    },
-    {
-      "type": "DocType",
-      "link_to": "Revenue Budget Change Request",
-      "label": "Revenue Budget Change Request"
-    },
-    {
-      "type": "Report",
-      "link_to": "Revenue Budget Summary",
-      "label": "Revenue Budget Summary"
-    },
-    {
-      "type": "Report",
-      "link_to": "Revenue Budget Monthly Mix",
-      "label": "Revenue Budget Monthly Mix"
-    },
-    {
-      "type": "Report",
-      "link_to": "Revenue Budget Mix Analysis",
-      "label": "Revenue Budget Mix Analysis"
-    },
-    {
-      "type": "Page",
-      "link_to": "revenue-budget-dashboard",
-      "label": "Revenue Budget Dashboard"
-    },
-    {
-      "type": "DocType",
-      "link_to": "Revenue Commercial Plan",
-      "label": "Annual Customer Commercial Plan"
-    },
-    {
-      "type": "Report",
-      "link_to": "Revenue Estimated Collection",
-      "label": "AR Estimated Collection"
-    }
-  ],
-  "links": [],
-  "charts": [],
-  "number_cards": [],
-  "roles": []
+ "doctype": "Workspace",
+ "name": "Revenue Budget",
+ "title": "Revenue Budget",
+ "module": "Revenue Budget",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "chart",
+ "content": "[{\"type\":\"header\",\"data\":{\"text\":\"Revenue Budget\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Dashboard\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Revenue Budget\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Change Request\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Tools\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Bulk Update\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Import\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Summary\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Monthly Mix\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Revenue Budget Mix Analysis\",\"col\":3}},{\"type\":\"header\",\"data\":{\"text\":\"Commercial Planning & Collection\"}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Annual Customer Commercial Plan\",\"col\":3}},{\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"AR Estimated Collection\",\"col\":3}}]",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Customer Revenue Budget",
+   "label": "Customer Revenue Budget",
+   "idx": 1
+  },
+  {
+   "type": "DocType",
+   "link_to": "Revenue Budget Change Request",
+   "label": "Revenue Budget Change Request",
+   "idx": 2
+  },
+  {
+   "type": "Report",
+   "link_to": "Revenue Budget Summary",
+   "label": "Revenue Budget Summary",
+   "idx": 3
+  },
+  {
+   "type": "Report",
+   "link_to": "Revenue Budget Monthly Mix",
+   "label": "Revenue Budget Monthly Mix",
+   "idx": 4
+  },
+  {
+   "type": "Report",
+   "link_to": "Revenue Budget Mix Analysis",
+   "label": "Revenue Budget Mix Analysis",
+   "idx": 5
+  },
+  {
+   "type": "Page",
+   "link_to": "revenue-budget-dashboard",
+   "label": "Revenue Budget Dashboard",
+   "idx": 6
+  },
+  {
+   "type": "DocType",
+   "link_to": "Revenue Commercial Plan",
+   "label": "Annual Customer Commercial Plan",
+   "idx": 7
+  },
+  {
+   "type": "Report",
+   "link_to": "Revenue Estimated Collection",
+   "label": "AR Estimated Collection",
+   "idx": 8
+  },
+  {
+   "type": "Page",
+   "link_to": "revenue-budget-tools",
+   "label": "Revenue Budget Tools",
+   "idx": 9
+  },
+  {
+   "type": "DocType",
+   "link_to": "Revenue Budget Bulk Update",
+   "label": "Revenue Budget Bulk Update",
+   "idx": 10
+  },
+  {
+   "type": "DocType",
+   "link_to": "Revenue Budget Import",
+   "label": "Revenue Budget Import",
+   "idx": 11
+  }
+ ],
+ "links": [],
+ "charts": [],
+ "number_cards": [],
+ "roles": []
 }

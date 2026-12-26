@@ -51,6 +51,11 @@ class RevenueCommercialPlan(Document):
                 frappe.throw(_("First plan must have no previous plan and revision 1."))
         self.plan_status = "Active"
 
+    def on_submit(self):
+        # The agreement discount of the approved months follows the plan that is now active.
+        from revenue_budget.commercial_forecast import sync_line_discounts
+        sync_line_discounts(self.company, self.customer, self.fiscal_year)
+
     def on_cancel(self):
         frappe.throw(_("Submitted commercial plans cannot be cancelled directly."))
 

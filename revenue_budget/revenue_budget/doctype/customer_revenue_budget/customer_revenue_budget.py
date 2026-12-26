@@ -212,6 +212,15 @@ class CustomerRevenueBudget(Document):
 		self.budget_status = "Active"
 		frappe.db.set_value("Revenue Budget Series", series.name, "active_budget", self.name, update_modified=False)
 
+	def on_submit(self):
+		# A tier is earned on the whole year, so a newly approved month can change the agreement
+		# discount of the other months: recalculate the customer's year.
+		if self.flags.revision_application:
+			return  # the change request recalculates after the old revision is superseded
+		from revenue_budget.commercial_forecast import sync_line_discounts
+
+		sync_line_discounts(self.company, self.customer, self.fiscal_year)
+
 	def on_cancel(self):
 		frappe.throw(_("Use a budget cancellation request, not direct cancellation."))
 

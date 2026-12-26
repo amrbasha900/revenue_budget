@@ -39,6 +39,8 @@ ITEM_FIELDS = (
 )
 
 
+from revenue_budget.commercial_forecast import sync_line_discounts
+
 class RevenueBudgetChangeRequest(Document):
 	def validate(self):
 		if not self.is_new():
@@ -145,6 +147,7 @@ class RevenueBudgetChangeRequest(Document):
 			frappe.db.set_value("Revenue Budget Series", series.name, "active_budget", None, update_modified=False)
 			self.impact_net_revenue = -flt(budget.total_net_revenue_base)
 			self.request_status = "Applied"
+			sync_line_discounts(budget.company, budget.customer, budget.fiscal_year)
 			return
 		new = self.build_revision(budget)
 		# Old version is preserved in full; only new version appears in active reports.
@@ -159,6 +162,8 @@ class RevenueBudgetChangeRequest(Document):
 		# Same net definition on both sides: net of the line discount in company currency.
 		self.impact_net_revenue = flt(new.total_net_revenue_base) - flt(budget.total_net_revenue_base)
 		self.request_status = "Applied"
+		# The year's agreement discount is recalculated once the old revision is out of the way.
+		sync_line_discounts(budget.company, budget.customer, budget.fiscal_year)
 
 	def build_revision(self, budget):
 		new = frappe.new_doc("Customer Revenue Budget")

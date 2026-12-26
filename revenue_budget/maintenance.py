@@ -134,7 +134,7 @@ def fill_missing_line_defaults(company=None, fiscal_year=None, budget_month=None
 		if value:
 			filters[key] = value
 	result = frappe._dict(lines_checked=0, lines_filled=0, still_empty=0)
-	for budget in frappe.get_list(BUDGET, filters=filters, fields=["name", "company"]):
+	for budget in frappe.get_list(BUDGET, filters=filters, fields=["name", "company"], limit_page_length=0):
 		rows = frappe.get_all(
 			LINE,
 			filters={"parent": budget.name, "parenttype": BUDGET},

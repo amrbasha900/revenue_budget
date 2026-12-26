@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from revenue_budget.budget_utils import allocate, currency_precision, money
 from revenue_budget.permissions import require_full_scope
 
 MONTHS = ("January", "February", "March", "April", "May", "June",
@@ -13,14 +14,40 @@ MONTHS = ("January", "February", "March", "April", "May", "June",
 M_INDEX = {m: i for i, m in enumerate(MONTHS)}
 MAX_LAG = 12
 
-def _money(value):
-    return round(flt(value), 2)
+def _money(value, precision=2):
+    return money(value, precision)
+
+
+def _precision(company):
+    """Decimal places of the company currency; two when the company is not on this site."""
+    currency = frappe.db.get_value("Company", company, "default_currency") if company else None
+    return currency_precision(currency) if currency else 2
+
 
 def _year(fiscal_year):
+    """Calendar year of the plan. Settlement months are counted from January, so the fiscal
+    year must run from 1 January to 31 December; its name can be anything."""
     text = str(fiscal_year)
-    if not text.isdigit() or len(text) != 4:
-        frappe.throw(_("Planning requires a calendar-year Fiscal Year named YYYY."))
-    return int(text)
+    dates = frappe.db.get_value("Fiscal Year", text, ["year_start_date", "year_end_date"])
+    if not dates:
+        if text.isdigit() and len(text) == 4:
+            return int(text)
+        frappe.throw(_("Fiscal Year {0} was not found.").format(text))
+    start, end = dates
+    if (start.month, start.day, end.month, end.day) != (1, 1, 12, 31) or start.year != end.year:
+        frappe.throw(_(
+            "Commercial plans support fiscal years that run from 1 January to 31 December. "
+            "Fiscal Year {0} runs from {1} to {2}."
+        ).format(text, start, end))
+    return start.year
+
+
+def _fiscal_year_name(year):
+    """Name of the calendar fiscal year for a year number, whatever it is called."""
+    name = frappe.db.get_value("Fiscal Year", {
+        "year_start_date": f"{int(year)}-01-01", "year_end_date": f"{int(year)}-12-31",
+    }, "name")
+    return name or str(year)
 
 def validate_plan(plan):
     year = _year(plan.fiscal_year)
@@ -142,24 +169,24 @@ def _periods(rule):
     return [eligible]
 
 
-def _spread(amount, months, weights):
+def _spread(amount, months, weights, precision=2):
     """Cents-safe weighted distribution, preserving exact planned award."""
     total = sum(weights.get(m, 0.0) for m in months)
     if total <= 0:
-        return [(months[-1], _money(amount))] if months else []
-    remaining = _money(amount)
+        return [(months[-1], _money(amount, precision))] if months else []
+    remaining = _money(amount, precision)
     result = []
     for m in months[:-1]:
-        part = _money(amount * weights.get(m, 0.0) / total)
+        part = _money(amount * weights.get(m, 0.0) / total, precision)
         result.append((m, part))
-        remaining = _money(remaining - part)
+        remaining = _money(remaining - part, precision)
     result.append((months[-1], remaining))
     return result
 
 
 def sales_for_year(company, customer, year):
     scope = {
-        "company": company, "customer": customer, "fiscal_year": str(year),
+        "company": company, "customer": customer, "fiscal_year": _fiscal_year_name(year),
         "docstatus": 1, "budget_status": "Active",
     }
     # Tiers and discounts depend on the customer's whole year: a partial view would silently
@@ -177,16 +204,21 @@ def sales_for_year(company, customer, year):
             gross = flt(row.planned_gross_revenue) * flt(record.exchange_rate)
             net = flt(row.planned_net_revenue_base)
             entry = frappe._dict({"item_code": row.item_code, "item_group": row.item_group,
-                                  "gross": gross, "net": net})
+                                  "gross": gross, "net": net, "budget": budget.name,
+                                  "sales_row_id": row.sales_row_id, "row": row.name})
             monthly[month]["items"].append(entry)
             monthly[month]["gross"] += gross
             monthly[month]["after_item_discount"] += net
     return monthly, len(records)
 
 
-def calculate_year(plan):
+def calculate_year(plan, sales=None):
+    """Discounts and collection timing of one plan year. `sales` is (monthly, count) when the
+    caller already holds the year's approved sales; otherwise they are read with permissions."""
     year = _year(plan.fiscal_year)
-    sales, count = sales_for_year(plan.company, plan.customer, year)
+    precision = _precision(plan.company)
+    rule_amounts = {}
+    sales, count = sales or sales_for_year(plan.company, plan.customer, year)
     lag = int(plan.debt_age_months)
     allocations = defaultdict(float)
     ledgers = []
@@ -209,7 +241,7 @@ def calculate_year(plan):
             months = list(range(start, end + 1))
             fixed_amount = flt(rule.fixed_amount)
             if rule.fixed_frequency == "Once":
-                amount_by_month.update(_spread(fixed_amount, months, dict.fromkeys(months, 1.0)))
+                amount_by_month.update(_spread(fixed_amount, months, dict.fromkeys(months, 1.0), precision))
             else:
                 amount_by_month.update(dict.fromkeys(months, fixed_amount))
         elif rule.calculation_type == "Percentage":
@@ -222,10 +254,10 @@ def calculate_year(plan):
                 award = _tier_award(basis, bands, rule.tier_method)
                 chosen = next((band for band in bands if basis >= flt(band.min_sales)
                                and (not flt(band.max_sales) or basis < flt(band.max_sales))), None)
-                for m, portion in _spread(award, months, weights):
+                for m, portion in _spread(award, months, weights, precision):
                     amount_by_month[m] += portion
                     calculation_details[m] = {
-                        "period_basis": _money(basis), "period_award": _money(award),
+                        "period_basis": _money(basis, precision), "period_award": _money(award, precision),
                         "period": rule.target_period, "tier_method": rule.tier_method,
                         "tier_percentage": flt(chosen.discount_percentage) if chosen else None,
                         "tier_minimum": flt(chosen.min_sales) if chosen else None,
@@ -233,6 +265,9 @@ def calculate_year(plan):
                         "period_start": MONTHS[months[0]], "period_end": MONTHS[months[-1]],
                     }
 
+        rule_amounts[rule.rule_code] = {
+            "rule": rule, "months": {m: _money(val, precision) for m, val in amount_by_month.items()},
+        }
         for m, val in amount_by_month.items():
             if rule.settlement_type == "With Sales Collection":
                 year_offset, settlement_month = divmod(m + lag, 12)
@@ -242,12 +277,12 @@ def calculate_year(plan):
                 settlement_year = int(rule.settlement_year)
             sales_discount_details[m].append({
                 "rule": rule.rule_code, "title": rule.rule_title,
-                "type": rule.calculation_type, "basis": _money(weights[m]),
+                "type": rule.calculation_type, "basis": _money(weights[m], precision),
                 "base_type": rule.base_type,
                 "scope": rule.item_code or rule.item_group or rule.scope_type,
                 "percentage": flt(rule.percentage),
                 "fixed_amount": flt(rule.fixed_amount), "fixed_frequency": rule.fixed_frequency,
-                "month_count": end - start + 1, "discount": _money(val),
+                "month_count": end - start + 1, "discount": _money(val, precision),
                 "settlement_month": MONTHS[settlement_month], "settlement_year": settlement_year,
                 **calculation_details.get(m, {}),
             })
@@ -257,7 +292,7 @@ def calculate_year(plan):
                 settlement_year, month = divmod(m + lag, 12)
                 target_year = year + settlement_year
                 key = (target_year, month)
-                val = _money(val)
+                val = _money(val, precision)
                 allocations[key] += val
                 discounts_by_sale_month[m] += val
                 ledgers.append({"rule": rule.rule_code, "sales_month": MONTHS[m],
@@ -267,10 +302,10 @@ def calculate_year(plan):
             target_year = int(rule.settlement_year)
             target_month = M_INDEX[rule.settlement_month]
             # Aggregate periodic award, settle once only in selected month.
-            total = _money(sum(amount_by_month.values()))
+            total = _money(sum(amount_by_month.values()), precision)
             allocations[(target_year, target_month)] += total
             for m, val in amount_by_month.items():
-                discounts_by_sale_month[m] += _money(val)
+                discounts_by_sale_month[m] += _money(val, precision)
             ledgers.append({"rule": rule.rule_code, "sales_month": _("Applicable Period"),
                             "settlement_year": target_year, "settlement_month": rule.settlement_month,
                             "discount": total, "mode": "Specific Month"})
@@ -284,12 +319,13 @@ def calculate_year(plan):
         "expected_collections": sales_schedule, "collection_discounts": allocations,
         "discounts_by_sale_month": discounts_by_sale_month, "discount_details": ledgers,
         "sales_discount_details": sales_discount_details,
+        "rule_amounts": rule_amounts, "precision": precision,
     }
 
 
 def active_plan(company, customer, year):
     names = frappe.get_all("Revenue Commercial Plan", filters={
-        "company": company, "customer": customer, "fiscal_year": str(year),
+        "company": company, "customer": customer, "fiscal_year": _fiscal_year_name(year),
         "docstatus": 1, "plan_status": "Active",
     }, pluck="name")
     if len(names) > 1:
@@ -307,6 +343,7 @@ def forecast(company, customer, year, draft_plan=None):
     if not selected:
         frappe.throw(_("No commercial plan exists for the chosen customer and year."))
     current = calculate_year(selected)
+    precision = current.get("precision", 2)
     previous_plan = active_plan(company, customer, year - 1)
     previous = calculate_year(previous_plan) if previous_plan else None
     warnings = []
@@ -324,16 +361,16 @@ def forecast(company, customer, year, draft_plan=None):
         prev_disc = flt(previous["collection_discounts"].get(k)) if previous else 0.0
         planned_discount = flt(current["discounts_by_sale_month"].get(m))
         output.append({
-            "month": MONTHS[m], "gross_sales": _money(now["gross"]),
-            "sales_after_item_discount": _money(now["after_item_discount"]),
-            "commercial_discount_on_sales": _money(planned_discount),
+            "month": MONTHS[m], "gross_sales": _money(now["gross"], precision),
+            "sales_after_item_discount": _money(now["after_item_discount"], precision),
+            "commercial_discount_on_sales": _money(planned_discount, precision),
             "sales_discount_details": current["sales_discount_details"].get(m, []),
-            "planned_net_revenue": _money(now["after_item_discount"] - planned_discount),
-            "collections_prior_year": _money(old_collections),
-            "collections_current_year": _money(new_collections),
-            "expected_collection_before_discount": _money(new_collections + old_collections),
-            "discount_on_collection": _money(current_disc + prev_disc),
-            "expected_net_collection": _money(new_collections + old_collections - current_disc - prev_disc),
+            "planned_net_revenue": _money(now["after_item_discount"] - planned_discount, precision),
+            "collections_prior_year": _money(old_collections, precision),
+            "collections_current_year": _money(new_collections, precision),
+            "expected_collection_before_discount": _money(new_collections + old_collections, precision),
+            "discount_on_collection": _money(current_disc + prev_disc, precision),
+            "expected_net_collection": _money(new_collections + old_collections - current_disc - prev_disc, precision),
         })
     return {
         "company": company, "customer": customer, "year": year,
@@ -369,3 +406,97 @@ def preview_draft(doc):
         frappe.throw(_("Not permitted to report budgets"), frappe.PermissionError)
     validate_plan(plan)
     return forecast(plan.company, plan.customer, _year(plan.fiscal_year), draft_plan=plan)
+
+
+def line_discounts(result):
+    """Share each rule's monthly discount among the lines it applies to.
+
+    Returns ({line row name: amount in company currency}, unallocated amount). Lines are weighted
+    by the rule's own basis; leftover cents go to the largest remainder, then by sales row id, so
+    the same plan always gives the same split. A fixed amount in a month with no eligible sales
+    has no line to carry it and is reported as unallocated.
+    """
+    precision = result.get("precision", 2)
+    by_line = defaultdict(float)
+    unallocated = 0.0
+    for entry in result.get("rule_amounts", {}).values():
+        rule = entry["rule"]
+        field = "gross" if rule.base_type == "Before Item Discount" else "net"
+        for month, amount in entry["months"].items():
+            lines = [item for item in result["sales"][month]["items"] if _eligible(item, rule)]
+            weights = [(item.sales_row_id or item.row, flt(item[field])) for item in lines]
+            shares = allocate(amount, weights, precision)
+            if not sum(shares.values()):
+                unallocated += flt(amount)
+                continue
+            keys = {item.sales_row_id or item.row: item.row for item in lines}
+            for key, share in shares.items():
+                by_line[keys[key]] += share
+    return {row: _money(value, precision) for row, value in by_line.items()}, _money(unallocated, precision)
+
+
+def sync_line_discounts(company, customer, fiscal_year):
+    """Write the agreement discount of the active commercial plan onto the customer's approved lines.
+
+    A tier depends on the whole year, so every approved month of the year is recalculated. Only the
+    derived agreement-discount and final-net figures change; entered values are never touched.
+    """
+    names = frappe.get_all("Revenue Commercial Plan", filters={
+        "company": company, "customer": customer, "fiscal_year": fiscal_year,
+        "docstatus": 1, "plan_status": "Active",
+    }, pluck="name")
+    shares, unallocated = {}, 0.0
+    budgets = frappe.get_all("Customer Revenue Budget", filters={
+        "company": company, "customer": customer, "fiscal_year": fiscal_year,
+        "docstatus": 1, "budget_status": "Active",
+    }, pluck="name")
+    if len(names) == 1 and budgets:
+        plan = frappe.get_doc("Revenue Commercial Plan", names[0])
+        # A system recalculation: it must see the whole year whoever triggered it.
+        shares, unallocated = line_discounts(calculate_year(plan, sales=_sales_of(budgets)))
+    base_precision = _precision(company)
+    for name in budgets:
+        budget = frappe.get_doc("Customer Revenue Budget", name)
+        precision = currency_precision(budget.currency)
+        rate = flt(budget.exchange_rate) or 1
+        totals = {"commercial": 0.0, "final": 0.0, "final_base": 0.0}
+        for row in budget.items:
+            discount = _money(flt(shares.get(row.name)) / rate, precision)
+            final = _money(flt(row.planned_net_revenue) - flt(row.planned_return_amount) - discount, precision)
+            final_base = _money(final * rate, base_precision)
+            if (discount, final, final_base) != (
+                flt(row.commercial_discount_amount), flt(row.planned_final_net_revenue),
+                flt(row.planned_final_net_revenue_base),
+            ):
+                frappe.db.set_value("Revenue Budget Item", row.name, {
+                    "commercial_discount_amount": discount, "planned_final_net_revenue": final,
+                    "planned_final_net_revenue_base": final_base,
+                }, update_modified=False)
+            totals["commercial"] += discount
+            totals["final"] += final
+            totals["final_base"] += final_base
+        frappe.db.set_value("Customer Revenue Budget", name, {
+            "total_commercial_discount": _money(totals["commercial"], precision),
+            "total_final_net_revenue": _money(totals["final"], precision),
+            "total_final_net_revenue_base": _money(totals["final_base"], base_precision),
+        }, update_modified=False)
+    return {"budgets": len(budgets), "lines": len(shares), "unallocated": unallocated}
+
+
+def _sales_of(budgets):
+    monthly = defaultdict(lambda: {"gross": 0.0, "after_item_discount": 0.0, "items": []})
+    for name in budgets:
+        budget = frappe.get_doc("Customer Revenue Budget", name)
+        month = M_INDEX.get(budget.budget_month)
+        if month is None:
+            continue
+        for row in budget.items:
+            gross = flt(row.planned_gross_revenue) * flt(budget.exchange_rate)
+            net = flt(row.planned_net_revenue_base)
+            monthly[month]["items"].append(frappe._dict({
+                "item_code": row.item_code, "item_group": row.item_group, "gross": gross, "net": net,
+                "budget": budget.name, "sales_row_id": row.sales_row_id, "row": row.name,
+            }))
+            monthly[month]["gross"] += gross
+            monthly[month]["after_item_discount"] += net
+    return monthly, len(budgets)
