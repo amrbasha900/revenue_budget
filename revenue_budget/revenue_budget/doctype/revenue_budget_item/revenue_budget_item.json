@@ -27,10 +27,7 @@
   "planned_return_amount",
   "commercial_discount_amount",
   "planned_final_net_revenue",
-  "planned_final_net_revenue_base",
-  "source_uom",
-  "source_qty",
-  "conversion_factor"
+  "planned_final_net_revenue_base"
  ],
  "fields": [
   {
@@ -178,25 +175,6 @@
    "fieldname": "planned_final_net_revenue_base",
    "fieldtype": "Currency",
    "label": "Planned Final Net Revenue (Company Currency)",
-   "read_only": 1
-  },
-  {
-   "fieldname": "source_uom",
-   "fieldtype": "Link",
-   "label": "Source UOM",
-   "options": "UOM",
-   "read_only": 1
-  },
-  {
-   "fieldname": "source_qty",
-   "fieldtype": "Float",
-   "label": "Source Quantity",
-   "read_only": 1
-  },
-  {
-   "fieldname": "conversion_factor",
-   "fieldtype": "Float",
-   "label": "Conversion Factor",
    "read_only": 1
   },
   {

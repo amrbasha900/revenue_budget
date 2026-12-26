@@ -25,7 +25,6 @@
   "currency",
   "exchange_rate",
   "amended_from",
-  "import_batch",
   "items_section",
   "items",
   "section_break_kgrb",
@@ -284,14 +283,6 @@
    "fieldname": "total_final_net_revenue_base",
    "fieldtype": "Currency",
    "label": "Total Final Net Revenue (Company Currency)",
-   "read_only": 1
-  },
-  {
-   "fieldname": "import_batch",
-   "fieldtype": "Link",
-   "label": "Import Batch",
-   "options": "Revenue Budget Import",
-   "no_copy": 1,
    "read_only": 1
   },
   {

@@ -12,21 +12,6 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 			list: "Revenue Budget Bulk Update",
 		},
 		{
-			icon: "upload",
-			title: __("Import Sales Plan"),
-			text: __("Load a month's plan from Excel or CSV as draft budgets. Every problem is listed by row and column, and nothing is saved until the file is clean."),
-			action: __("New Import"),
-			run: () => frappe.new_doc("Revenue Budget Import", { source_type: "Excel File" }),
-			list: "Revenue Budget Import",
-		},
-		{
-			icon: "duplicate",
-			title: __("Copy a Previous Month"),
-			text: __("Start a new month from an approved month, with an optional percentage on quantities and prices. The copies are drafts with a fresh approval."),
-			action: __("Copy Month"),
-			run: () => frappe.new_doc("Revenue Budget Import", { source_type: "Previous Month" }),
-		},
-		{
 			icon: "file",
 			title: __("Monthly Cost Plan"),
 			text: __("One cost sheet per month: import the totals and their item shares from a two-sheet file, review the item costing, then send it for approval."),

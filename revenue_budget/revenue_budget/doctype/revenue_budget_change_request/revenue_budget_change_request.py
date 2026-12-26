@@ -30,12 +30,12 @@ HEAD_ONLY = ("Exchange Rate Change", "Cancel Budget")
 # Every business field is copied explicitly, zero values included, so a revision never drops data.
 HEAD_FIELDS = (
 	"company", "customer", "customer_category", "is_export", "sales_channel", "customer_group", "territory",
-	"fiscal_year", "budget_month", "currency", "exchange_rate", "import_batch",
+	"fiscal_year", "budget_month", "currency", "exchange_rate",
 )
 ITEM_FIELDS = (
 	"item_code", "item_name", "item_group", "brand", "uom", "sales_row_id", "product_cost_center", "income_account",
 	"planned_qty", "planned_rate", "discount_mode", "discount_unit_amount", "planned_discount_percentage",
-	"planned_return_quantity", "commercial_discount_amount", "source_uom", "source_qty", "conversion_factor",
+	"planned_return_quantity", "commercial_discount_amount",
 )
 
 

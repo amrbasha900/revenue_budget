@@ -35,12 +35,6 @@ Bulk Percentage Update,تعديل جماعي بالنسبة
 "Raise or lower quantities and prices of a month by a percentage, for all customers, chosen customers or chosen items. Preview first; approved budgets get a new revision.",زيادة أو تخفيض كميات وأسعار شهر بنسبة مئوية لكل العملاء أو لعملاء محددين أو لأصناف محددة. المعاينة أولًا، والموازنات المعتمدة تأخذ مراجعة جديدة.
 New Bulk Update,تعديل جماعي جديد
 History,السجل
-Import Sales Plan,استيراد خطة المبيعات
-"Load a month's plan from Excel or CSV as draft budgets. Every problem is listed by row and column, and nothing is saved until the file is clean.",تحميل خطة شهر من Excel أو CSV كموازنات مسودة. كل مشكلة تظهر برقم الصف والعمود، ولا يُحفظ شيء حتى يصبح الملف سليمًا.
-New Import,استيراد جديد
-Copy a Previous Month,نسخ شهر سابق
-Copy Month,نسخ الشهر
-"Start a new month from an approved month, with an optional percentage on quantities and prices. The copies are drafts with a fresh approval.",بدء شهر جديد من شهر معتمد مع نسبة اختيارية على الكميات والأسعار. النسخ مسودات تحتاج اعتمادًا جديدًا.
 Monthly Cost Plan,خطة تكلفة الشهر
 New Cost Plan,خطة تكلفة جديدة
 "One cost sheet per month: import the totals and their item shares from a two-sheet file, review the item costing, then send it for approval.",كشف تكلفة واحد للشهر: استورد الإجماليات وحصص الأصناف من ملف بورقتين، راجع تكلفة الأصناف، ثم أرسله للاعتماد.
@@ -92,7 +86,6 @@ Discount per Unit,خصم الوحدة
 Return Amount,قيمة المرتجع
 Final Net Revenue,صافي الإيراد النهائي
 Revenue Budget Bulk Update,تعديل جماعي لموازنة المبيعات
-Revenue Budget Import,استيراد موازنة المبيعات
 Revenue Budget Settings,إعدادات موازنة المبيعات
 Revenue Budget Series,سلسلة موازنة المبيعات
 Item Cost Plan,خطة تكلفة الأصناف
@@ -113,9 +106,6 @@ Create Revision,إنشاء مراجعة
 Revision Reason,سبب المراجعة
 Apply this change to {0} budgets? Approved budgets get a new revision.,تطبيق التعديل على {0} موازنة؟ الموازنات المعتمدة تأخذ مراجعة جديدة.
 {0} matching budgets are outside your permission and will not change.,{0} موازنة مطابقة خارج صلاحيتك ولن تتغير.
-Create or refresh {0} draft budgets?,إنشاء أو تحديث {0} موازنة مسودة؟
-{0} problems found. Nothing will be imported until they are fixed.,وُجدت {0} مشكلة. لن يُستورد شيء حتى تُصلح.
-{0} source budgets are outside your permission and are not copied.,{0} موازنة مصدر خارج صلاحيتك ولم تُنسخ.
 Same content as before. Nothing changed.,نفس المحتوى السابق. لم يتغير شيء.
 {0} totals and {1} shares imported.,تم استيراد {0} إجمالي و{1} حصة.
 {0} items have exceptions. Open the item rows to see them.,{0} صنف به استثناءات. افتح سطور الأصناف لرؤيتها.
@@ -125,21 +115,10 @@ This bulk update is already applied.,هذا التعديل الجماعي مطب
 Budgets changed since the preview. Preview again before applying.,تغيرت الموازنات بعد المعاينة. أعد المعاينة قبل التطبيق.
 Fix the errors shown in the preview first. Nothing was applied.,أصلح الأخطاء الظاهرة في المعاينة أولًا. لم يُطبق شيء.
 Nothing to change.,لا يوجد ما يتغير.
-Nothing to import.,لا يوجد ما يُستورد.
-Preview the import before applying it.,اعرض المعاينة قبل تطبيق الاستيراد.
-This import is already applied.,هذا الاستيراد مطبق بالفعل.
-The source or the budgets changed since the preview. Preview again before applying.,تغير المصدر أو الموازنات بعد المعاينة. أعد المعاينة قبل التطبيق.
-The same content was already imported for this month in {0}.,نفس المحتوى تم استيراده لهذا الشهر من قبل في {0}.
-"Customer not found, ambiguous, or outside your permission.",العميل غير موجود أو ملتبس أو خارج صلاحيتك.
 Item code not found.,كود الصنف غير موجود.
 Not a number.,ليس رقمًا.
 Use LOCAL or EXPORT.,استخدم LOCAL أو EXPORT.
 Formulas are not accepted. Enter the value itself.,الصيغ غير مقبولة. أدخل القيمة نفسها.
-Use PERCENT or UNIT_AMOUNT. A discount without a mode is ambiguous.,استخدم PERCENT أو UNIT_AMOUNT. الخصم بدون طريقة ملتبس.
-"The file says {0} but quantity, price and discount give {1} ({2}).",الملف يذكر {0} لكن الكمية والسعر والخصم تعطي {1} ({2}).
-Customer {0} already has approved budget {1} for this month. Change it with a change request or a bulk update.,العميل {0} له موازنة معتمدة {1} لهذا الشهر. عدّلها بطلب تعديل أو بتعديل جماعي.
-Same customer and item as row {0}. An item appears once per budget.,نفس العميل والصنف في الصف {0}. الصنف يظهر مرة واحدة في الموازنة.
-Customer {0} has both LOCAL and EXPORT rows. A budget is one or the other.,العميل {0} له صفوف محلي وتصدير معًا. الموازنة إما محلي أو تصدير.
 The cost file needs two sheets named Totals and Shares.,ملف التكلفة يحتاج ورقتين باسم Totals و Shares.
 "Total {0} less retained {1} is {2}, but its shares add up to {3}: a difference of {4}.",الإجمالي {0} ناقص المتبقي {1} يساوي {2}، لكن مجموع حصصه {3}: الفرق {4}.
 No total line with this id: the share is an orphan.,لا يوجد سطر إجمالي بهذا المعرف: الحصة يتيمة.

@@ -9,7 +9,6 @@
 | خطة مبيعات العميل | `Customer Revenue Budget` | موازنة واحدة لكل شركة وعميل وشهر، بمراجعات محفوظة |
 | تعديل المعتمد | `Revenue Budget Change Request` | كل تعديل على موازنة معتمدة ينشئ مراجعة جديدة |
 | تعديل جماعي | `Revenue Budget Bulk Update` | نسبة على الكميات أو الأسعار لشهر كامل |
-| استيراد | `Revenue Budget Import` | ملف Excel أو CSV، أو نسخ شهر سابق |
 | الاتفاق التجاري | `Revenue Commercial Plan` | خصومات الاتفاق والشرائح وتوقع التحصيل |
 | تكلفة الشهر | `Item Cost Plan` | إجماليات وحصص مستوردة وتكلفة الأصناف |
 | القراءة المشتركة | `revenue_budget.api.epm_v1.read_approved_plan` | ما تقرأه المالية (Financial Budget) |
@@ -42,21 +41,19 @@ bench --site SITE execute revenue_budget.maintenance.backfill_budgets --kwargs "
 
 ## دورة الشهر
 
-1. **المبيعات.** أدخل موازنات العملاء يدويًا أو من "استيراد خطة المبيعات" أو "نسخ شهر سابق". الاستيراد يعرض معاينة بكل مشكلة برقم الصف والعمود، ولا يحفظ شيئًا حتى يصبح الملف سليمًا، وينشئ مسودات فقط.
+1. **المبيعات.** أدخل موازنات العملاء. لا يوجد في التطبيق استيراد خاص لملف المبيعات ولا نسخ شهر سابق (أُلغيا من التصميم).
 2. **الاعتماد.** اعتمد كل موازنة. أي تعديل بعد الاعتماد يكون بطلب تعديل أو بتعديل جماعي، وكلاهما ينشئ مراجعة جديدة ويحفظ القديمة.
 3. **التكلفة.** أنشئ `Item Cost Plan` للشهر، أدخل تكلفة الخامات والتعبئة للوحدة (يدويًا بسبب موثق أو من BOM الافتراضي)، ثم استورد ملف التكلفة ذي الورقتين `Totals` و`Shares`. كل إجمالي يجب أن يساوي حصصه مضافًا إليها المتبقي المعتمد بالقرش.
 4. **المراجعة.** "مراجعة جاهزية الشهر" تعرض ما ينقص. ثم راجع `Item Income Statement`.
 5. **القراءة.** تقرأ المالية الشهر من `read_approved_plan`.
 
-## ملفات الاستيراد
+## ملف التكلفة
 
-**المبيعات** (ورقة واحدة): `source_row_id, company, fiscal_year, budget_month, customer, customer_category, item_code, sales_channel, uom, planned_qty, currency, exchange_rate, planned_rate, discount_mode, discount_value, planned_return_quantity, source_value, source_value_basis`. الإلزامي: العميل والصنف والكمية والسعر. `discount_mode` هو `PERCENT` أو `UNIT_AMOUNT`. `sales_channel` هو `LOCAL` أو `EXPORT`. عند وحدة غير وحدة المخزون تُحوَّل الكمية والسعر مع ثبات قيمة السطر. `source_row_id` يصبح هوية السطر، وبه تشير حصص التكلفة إلى سطر البيع.
-
-**التكلفة** (ورقتان):
+ملف Excel بورقتين:
 - `Totals`: `line_id, source_ref, account, original_cost_center, financial_cost_center, cost_type, treatment, monthly_amount, retained_amount, retained_reason, retained_destination`. `treatment` هو `ELIGIBLE_CONVERSION` أو `SELLING`.
 - `Shares`: `share_id, source_line_id, item_code, amount, stock_uom, quantity_basis, quantity, receiving_cost_center, sales_row_id, customer, sales_channel`.
 
-الحساب ومركز التكلفة يُكتبان بالمعرف الكامل للشركة أو برقمهما إن كان فريدًا داخل الشركة. الصيغ مرفوضة في الملفين.
+الحساب ومركز التكلفة يُكتبان بالمعرف الكامل للشركة أو برقمهما إن كان فريدًا داخل الشركة. الصيغ مرفوضة. حصة البيع المباشر تشير إلى سطر البيع بـ`sales_row_id` الظاهر على سطر الموازنة.
 
 ## حساب التكلفة
 
