@@ -2,7 +2,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.maintenance import backfill_budgets, fill_missing_line_defaults
-from revenue_budget.tests.utils import make_budget, make_change, setup_master_data
+from revenue_budget.tests.utils import item_default, make_budget, make_change, setup_master_data
 
 NEW_HEAD = ("series", "sales_channel", "period_start", "period_end", "customer_group", "territory")
 NEW_LINE = ("sales_row_id", "discount_mode", "product_cost_center", "income_account")
@@ -99,10 +99,10 @@ class TestBackfill(FrappeTestCase):
 		centers = frappe.get_all("Cost Center", {"company": company, "is_group": 0}, pluck="name", limit=1)
 		accounts = frappe.get_all("Account", {"company": company, "is_group": 0, "root_type": "Income"}, pluck="name", limit=2)
 		group = frappe.get_doc("Item Group", frappe.db.get_value("Item", "RB-ITEM-C", "item_group"))
-		group.append("item_group_defaults", {"company": company, "selling_cost_center": centers[0], "income_account": accounts[0]})
+		group.append("item_group_defaults", item_default(company, selling_cost_center=centers[0], income_account=accounts[0]))
 		group.save(ignore_permissions=True)
 		item = frappe.get_doc("Item", "RB-ITEM-C")
-		item.append("item_defaults", {"company": company, "income_account": accounts[1]})
+		item.append("item_defaults", item_default(company, income_account=accounts[1]))
 		item.save(ignore_permissions=True)
 
 		result = fill_missing_line_defaults(company=company)
