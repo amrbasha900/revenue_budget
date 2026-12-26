@@ -1,0 +1,74 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "bulk_section",
+  "whole_unit_quantities"
+ ],
+ "fields": [
+  {
+   "fieldname": "bulk_section",
+   "fieldtype": "Section Break",
+   "label": "Bulk Tools"
+  },
+  {
+   "fieldname": "whole_unit_quantities",
+   "fieldtype": "Check",
+   "label": "Round Bulk Quantities To Whole Units",
+   "default": "1",
+   "description": "Applies to items whose stock UOM must be a whole number."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1
+}

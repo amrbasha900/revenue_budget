@@ -6,10 +6,17 @@
  "field_order": [
   "customer",
   "customer_category",
+  "is_export",
+  "sales_channel",
+  "customer_group",
+  "territory",
   "fiscal_year",
   "budget_month",
+  "period_start",
+  "period_end",
   "revision_no",
   "series_key",
+  "series",
   "supersedes",
   "superseded_by",
   "column_break_krlg",
@@ -18,6 +25,7 @@
   "currency",
   "exchange_rate",
   "amended_from",
+  "import_batch",
   "items_section",
   "items",
   "section_break_kgrb",
@@ -25,7 +33,14 @@
   "total_net_revenue",
   "column_break_imwv",
   "total_discount_amount",
-  "total_gross_revenue"
+  "total_gross_revenue",
+  "final_section",
+  "total_qty",
+  "total_return_amount",
+  "column_break_fn",
+  "total_commercial_discount",
+  "total_final_net_revenue",
+  "total_final_net_revenue_base"
  ],
  "fields": [
   {
@@ -100,7 +115,8 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Series Key",
-   "read_only": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "supersedes",
@@ -183,11 +199,112 @@
    "label": "Customer Category",
    "options": "Revenue Budget Customer Category",
    "reqd": 1
+  },
+  {
+   "fieldname": "sales_channel",
+   "fieldtype": "Select",
+   "label": "Sales Channel",
+   "options": "\nLocal\nExport",
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "read_only": 1,
+   "hidden": 0
+  },
+  {
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "Customer Group",
+   "options": "Customer Group",
+   "read_only": 1
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "label": "Territory",
+   "options": "Territory",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_start",
+   "fieldtype": "Date",
+   "label": "Period Start",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_end",
+   "fieldtype": "Date",
+   "label": "Period End",
+   "read_only": 1
+  },
+  {
+   "fieldname": "series",
+   "fieldtype": "Link",
+   "label": "Series",
+   "options": "Revenue Budget Series",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "final_section",
+   "fieldtype": "Section Break",
+   "label": "Final Net Revenue"
+  },
+  {
+   "fieldname": "total_qty",
+   "fieldtype": "Float",
+   "label": "Total Quantity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_return_amount",
+   "fieldtype": "Currency",
+   "label": "Total Return Amount",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_fn",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_commercial_discount",
+   "fieldtype": "Currency",
+   "label": "Total Commercial Discount",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_final_net_revenue",
+   "fieldtype": "Currency",
+   "label": "Total Final Net Revenue",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_final_net_revenue_base",
+   "fieldtype": "Currency",
+   "label": "Total Final Net Revenue (Company Currency)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "import_batch",
+   "fieldtype": "Link",
+   "label": "Import Batch",
+   "options": "Revenue Budget Import",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_export",
+   "fieldtype": "Check",
+   "label": "Is Export",
+   "default": "0",
+   "description": "Tick for an export customer. Leave empty for a local customer."
   }
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-18 15:24:13.320632",
+ "modified": "2026-12-26 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Customer Revenue Budget",
@@ -231,6 +348,15 @@
    "report": 1,
    "role": "Accounts User",
    "write": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
   }
  ],
  "row_format": "Dynamic",

@@ -1,0 +1,298 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "fiscal_year",
+  "budget_month",
+  "column_break_i1",
+  "status",
+  "source_type",
+  "source_section",
+  "file",
+  "source_fiscal_year",
+  "source_month",
+  "column_break_i2",
+  "qty_change_percent",
+  "rate_change_percent",
+  "preview_section",
+  "rows_count",
+  "customers_count",
+  "errors_count",
+  "column_break_i3",
+  "total_qty",
+  "total_gross",
+  "total_net",
+  "content_hash",
+  "applied_by",
+  "applied_on",
+  "errors_section",
+  "errors",
+  "budgets_section",
+  "budgets"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "budget_month",
+   "fieldtype": "Select",
+   "label": "Budget Month",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_i1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPreviewed\nApplied\nFailed",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_type",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Excel File\nPrevious Month",
+   "default": "Excel File",
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_section",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "file",
+   "fieldtype": "Attach",
+   "label": "Sales File",
+   "depends_on": "eval:doc.source_type=='Excel File'"
+  },
+  {
+   "fieldname": "source_fiscal_year",
+   "fieldtype": "Link",
+   "label": "Source Fiscal Year",
+   "options": "Fiscal Year",
+   "depends_on": "eval:doc.source_type=='Previous Month'"
+  },
+  {
+   "fieldname": "source_month",
+   "fieldtype": "Select",
+   "label": "Source Month",
+   "options": "\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "depends_on": "eval:doc.source_type=='Previous Month'"
+  },
+  {
+   "fieldname": "column_break_i2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "qty_change_percent",
+   "fieldtype": "Float",
+   "label": "Quantity Change %",
+   "depends_on": "eval:doc.source_type=='Previous Month'"
+  },
+  {
+   "fieldname": "rate_change_percent",
+   "fieldtype": "Float",
+   "label": "Price Change %",
+   "depends_on": "eval:doc.source_type=='Previous Month'"
+  },
+  {
+   "fieldname": "preview_section",
+   "fieldtype": "Section Break",
+   "label": "Preview"
+  },
+  {
+   "fieldname": "rows_count",
+   "fieldtype": "Int",
+   "label": "Rows",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "customers_count",
+   "fieldtype": "Int",
+   "label": "Customers",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "errors_count",
+   "fieldtype": "Int",
+   "label": "Errors",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_i3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_qty",
+   "fieldtype": "Float",
+   "label": "Total Quantity",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_gross",
+   "fieldtype": "Currency",
+   "label": "Total Gross (Company Currency)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_net",
+   "fieldtype": "Currency",
+   "label": "Total Net (Company Currency)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "content_hash",
+   "fieldtype": "Data",
+   "label": "Content Hash",
+   "no_copy": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "applied_by",
+   "fieldtype": "Link",
+   "label": "Applied By",
+   "options": "User",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "applied_on",
+   "fieldtype": "Datetime",
+   "label": "Applied On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "errors_section",
+   "fieldtype": "Section Break",
+   "label": "Errors"
+  },
+  {
+   "fieldname": "errors",
+   "fieldtype": "Table",
+   "label": "Errors",
+   "options": "Revenue Budget Import Error",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "budgets_section",
+   "fieldtype": "Section Break",
+   "label": "Budgets"
+  },
+  {
+   "fieldname": "budgets",
+   "fieldtype": "Table",
+   "label": "Budgets",
+   "options": "Revenue Budget Import Budget",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Import",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:RBI-{YYYY}-{#####}",
+ "naming_rule": "Expression",
+ "track_changes": 1
+}

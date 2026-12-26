@@ -13,6 +13,7 @@
   "new_exchange_rate",
   "result_budget",
   "impact_net_revenue",
+  "bulk_update",
   "amended_from"
  ],
  "fields": [
@@ -29,7 +30,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Change Type",
-   "options": "Price Change\nQuantity Change\nPrice and Quantity Change\nDiscount Change\nExchange Rate Change\nAdd Item\nRemove Item\nReplace Item\nCancel Budget",
+   "options": "Price Change\nQuantity Change\nPrice and Quantity Change\nDiscount Change\nReturn Quantity Change\nExchange Rate Change\nAdd Item\nRemove Item\nReplace Item\nCancel Budget",
    "reqd": 1
   },
   {
@@ -80,11 +81,18 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "bulk_update",
+   "fieldtype": "Link",
+   "label": "Bulk Update",
+   "options": "Revenue Budget Bulk Update",
+   "read_only": 1
   }
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-17 17:13:59.228009",
+ "modified": "2026-12-26 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Change Request",
