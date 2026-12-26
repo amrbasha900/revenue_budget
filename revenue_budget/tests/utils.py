@@ -251,3 +251,20 @@ def make_cost_plan(data, month="January", totals=None, shares=None, materials=No
 		plan.submit()
 		frappe.set_user("Administrator")
 	return plan
+
+
+def export_sample_for_qa(path="/tmp/rb_observed.csv"):
+	"""Build the January sample, export it in the QA pack layout, and roll everything back.
+
+	bench --site <test site> execute revenue_budget.tests.utils.export_sample_for_qa
+	"""
+	from revenue_budget import qa_export
+
+	data = setup_cost_master_data(setup_master_data())
+	try:
+		make_sample_sales(data)
+		make_cost_plan(data)
+		names = {"RB-ITEM-A": "H0015", "RB-ITEM-B": "H1029", data.nile: "NILE", data.safa: "SAFA"}
+		return qa_export.write_csv(path, data.company, data.fiscal_year, "January", names)
+	finally:
+		frappe.db.rollback()

@@ -27,6 +27,28 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 			run: () => frappe.new_doc("Revenue Budget Import", { source_type: "Previous Month" }),
 		},
 		{
+			icon: "file",
+			title: __("Monthly Cost Plan"),
+			text: __("One cost sheet per month: import the totals and their item shares from a two-sheet file, review the item costing, then send it for approval."),
+			action: __("New Cost Plan"),
+			run: () => frappe.new_doc("Item Cost Plan"),
+			list: "Item Cost Plan",
+		},
+		{
+			icon: "review",
+			title: __("Month Readiness Review"),
+			text: __("See what is still missing before finance can read the month: unapproved budgets, lines without a cost center, a missing or outdated cost plan."),
+			action: __("Review Month"),
+			run: review_month,
+		},
+		{
+			icon: "table",
+			title: __("Item Income Statement"),
+			text: __("Planned sales, cost of goods sold by component, selling cost and profit before admin, by item and customer."),
+			action: __("Open Report"),
+			run: () => frappe.set_route("query-report", "Item Income Statement"),
+		},
+		{
 			icon: "tool",
 			title: __("Fill Missing Accounts and Cost Centers"),
 			text: __("After defaults are set on items or item groups, fill the empty income account and cost center on a month's budget lines. Existing values are kept."),
@@ -57,6 +79,39 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 				.appendTo(card.find(".rbt-actions"));
 		}
 	});
+
+	const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+	function review_month() {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Month Readiness Review"),
+			fields: [
+				{ fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1, default: frappe.defaults.get_user_default("Company") },
+				{ fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1 },
+				{ fieldname: "budget_month", label: __("Budget Month"), fieldtype: "Select", options: MONTHS, reqd: 1 },
+				{ fieldname: "result", fieldtype: "HTML" },
+			],
+			primary_action_label: __("Review Month"),
+			primary_action(values) {
+				frappe.call({ method: "revenue_budget.readiness.review", args: { company: values.company, fiscal_year: values.fiscal_year, budget_month: values.budget_month }, freeze: true }).then((r) => {
+					const out = r.message;
+					const box = dialog.fields_dict.result.$wrapper.empty();
+					$("<p></p>").css("font-weight", 700).text(out.ready ? __("The month is ready for finance.") : __("The month is not ready yet.")).appendTo(box);
+					const list = $("<ul></ul>").appendTo(box);
+					(out.issues || []).forEach((issue) => $("<li></li>").text(`${issue.severity}: ${issue.message}`).appendTo(list));
+					const totals = out.totals || {};
+					const lines = [[__("Net Quantity"), totals.QTY], [__("Gross Sales"), totals.GROSS], [__("Net Sales"), totals.NET], [__("Cost of Goods Sold"), totals.COGS], [__("Gross Profit"), totals.GROSS_PROFIT], [__("Profit Before Admin"), totals.PRE_ADMIN]];
+					const table = $('<table class="table table-bordered"></table>').appendTo(box);
+					lines.forEach(([label, value]) => {
+						const row = $("<tr></tr>").appendTo(table);
+						$("<td></td>").text(label).appendTo(row);
+						$('<td class="text-right"></td>').text(value === null || value === undefined ? __("Not available") : format_number(value, null, 2)).appendTo(row);
+					});
+				});
+			},
+		});
+		dialog.show();
+	}
 
 	function fill_defaults() {
 		const dialog = new frappe.ui.Dialog({

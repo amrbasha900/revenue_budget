@@ -151,11 +151,11 @@ class TestCustomerRevenueBudget(FrappeTestCase):
 		company = self.data.company
 		cost_center = frappe.db.get_value("Cost Center", {"company": company, "is_group": 0}, "name")
 		account = frappe.db.get_value("Account", {"company": company, "is_group": 0, "root_type": "Income"}, "name")
-		group = frappe.db.get_value("Item", "RB-ITEM-A", "item_group")
+		group = frappe.db.get_value("Item", "RB-ITEM-C", "item_group")
 		group_doc = frappe.get_doc("Item Group", group)
 		group_doc.append("item_group_defaults", {"company": company, "selling_cost_center": cost_center, "income_account": account})
 		group_doc.save(ignore_permissions=True)
-		budget = make_budget(self.data, submit=False)
+		budget = make_budget(self.data, submit=False, items=[dict(item_code="RB-ITEM-C", planned_qty=1, planned_rate=10)])
 		self.assertEqual(budget.items[0].product_cost_center, cost_center)
 		self.assertEqual(budget.items[0].income_account, account)
 

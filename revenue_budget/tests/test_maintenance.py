@@ -91,15 +91,17 @@ class TestBackfill(FrappeTestCase):
 		self.assertEqual(before, self.snapshot(names))
 
 	def test_missing_defaults_are_filled_later_from_item_then_group(self):
-		budget = make_budget(self.data)
+		budget = make_budget(
+			self.data, items=[dict(item_code="RB-ITEM-C", planned_qty=5, planned_rate=10), dict(item_code="RB-ITEM-D", planned_qty=5, planned_rate=10)]
+		)
 		self.assertFalse(budget.items[0].product_cost_center)
 		company = self.data.company
 		centers = frappe.get_all("Cost Center", {"company": company, "is_group": 0}, pluck="name", limit=1)
 		accounts = frappe.get_all("Account", {"company": company, "is_group": 0, "root_type": "Income"}, pluck="name", limit=2)
-		group = frappe.get_doc("Item Group", frappe.db.get_value("Item", "RB-ITEM-A", "item_group"))
+		group = frappe.get_doc("Item Group", frappe.db.get_value("Item", "RB-ITEM-C", "item_group"))
 		group.append("item_group_defaults", {"company": company, "selling_cost_center": centers[0], "income_account": accounts[0]})
 		group.save(ignore_permissions=True)
-		item = frappe.get_doc("Item", "RB-ITEM-A")
+		item = frappe.get_doc("Item", "RB-ITEM-C")
 		item.append("item_defaults", {"company": company, "income_account": accounts[1]})
 		item.save(ignore_permissions=True)
 
@@ -108,7 +110,7 @@ class TestBackfill(FrappeTestCase):
 		budget.reload()
 		by_item = {row.item_code: row for row in budget.items}
 		# The item's own account wins; its missing cost center comes from the group.
-		self.assertEqual(by_item["RB-ITEM-A"].income_account, accounts[1])
-		self.assertEqual(by_item["RB-ITEM-A"].product_cost_center, centers[0])
-		self.assertEqual(by_item["RB-ITEM-B"].income_account, accounts[0])
+		self.assertEqual(by_item["RB-ITEM-C"].income_account, accounts[1])
+		self.assertEqual(by_item["RB-ITEM-C"].product_cost_center, centers[0])
+		self.assertEqual(by_item["RB-ITEM-D"].income_account, accounts[0])
 		self.assertEqual(budget.docstatus, 1)

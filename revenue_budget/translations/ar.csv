@@ -30,3 +30,138 @@ Cost Share %,نسبة التكلفة %
 Monthly cost shares are blank where the total material cost is incomplete: {0},تُترك النسب فارغة في الشهور التي يتعذّر حساب إجمالي تكلفة خاماتها: {0}
 "Components with no BOM linked in their parent BOM, expanded using their default BOM ({0}): {1}","مكونات غير مربوطة بقائمة مواد داخل قائمة الصنف الأعلى، وتم تفكيكها بقائمة موادها الافتراضية ({0}): {1}"
 "Components kept as raw materials because their default BOM loops back to the product that uses them ({0}): {1}","مكونات بقيت كخامات لأن قائمة موادها الافتراضية ترجع إلى نفس المنتج الذي يستخدمها ({0}): {1}"
+Revenue Budget Tools,أدوات موازنة المبيعات
+Bulk Percentage Update,تعديل جماعي بالنسبة
+"Raise or lower quantities and prices of a month by a percentage, for all customers, chosen customers or chosen items. Preview first; approved budgets get a new revision.",زيادة أو تخفيض كميات وأسعار شهر بنسبة مئوية لكل العملاء أو لعملاء محددين أو لأصناف محددة. المعاينة أولًا، والموازنات المعتمدة تأخذ مراجعة جديدة.
+New Bulk Update,تعديل جماعي جديد
+History,السجل
+Import Sales Plan,استيراد خطة المبيعات
+"Load a month's plan from Excel or CSV as draft budgets. Every problem is listed by row and column, and nothing is saved until the file is clean.",تحميل خطة شهر من Excel أو CSV كموازنات مسودة. كل مشكلة تظهر برقم الصف والعمود، ولا يُحفظ شيء حتى يصبح الملف سليمًا.
+New Import,استيراد جديد
+Copy a Previous Month,نسخ شهر سابق
+Copy Month,نسخ الشهر
+"Start a new month from an approved month, with an optional percentage on quantities and prices. The copies are drafts with a fresh approval.",بدء شهر جديد من شهر معتمد مع نسبة اختيارية على الكميات والأسعار. النسخ مسودات تحتاج اعتمادًا جديدًا.
+Monthly Cost Plan,خطة تكلفة الشهر
+New Cost Plan,خطة تكلفة جديدة
+"One cost sheet per month: import the totals and their item shares from a two-sheet file, review the item costing, then send it for approval.",كشف تكلفة واحد للشهر: استورد الإجماليات وحصص الأصناف من ملف بورقتين، راجع تكلفة الأصناف، ثم أرسله للاعتماد.
+Month Readiness Review,مراجعة جاهزية الشهر
+Review Month,راجع الشهر
+"See what is still missing before finance can read the month: unapproved budgets, lines without a cost center, a missing or outdated cost plan.",اعرض ما ينقص قبل أن تقرأ المالية الشهر: موازنات غير معتمدة، سطور بلا مركز تكلفة، خطة تكلفة ناقصة أو قديمة.
+Item Income Statement,قائمة دخل الصنف
+Open Report,افتح التقرير
+"Planned sales, cost of goods sold by component, selling cost and profit before admin, by item and customer.",المبيعات المخططة وتكلفة المباع بمكوناتها ومصروفات البيع والربح قبل الإدارة، حسب الصنف والعميل.
+Fill Missing Accounts and Cost Centers,ملء الحسابات ومراكز التكلفة الناقصة
+Fill Now,املأ الآن
+"After defaults are set on items or item groups, fill the empty income account and cost center on a month's budget lines. Existing values are kept.",بعد ضبط الافتراضات على الأصناف أو مجموعاتها، املأ حساب الإيراد ومركز التكلفة الفارغين على سطور موازنات الشهر. القيم الموجودة لا تتغير.
+Leave empty for the whole year.,اتركه فارغًا للسنة كلها.
+{0} lines were filled. {1} lines still have no default on their item or item group.,تم ملء {0} سطر. ما زال {1} سطر بلا افتراض على الصنف أو مجموعته.
+The month is ready for finance.,الشهر جاهز للمالية.
+The month is not ready yet.,الشهر غير جاهز بعد.
+Not available,غير متاح
+Net Quantity,صافي الكمية
+Gross Sales,إجمالي المبيعات
+Line Discount,خصم السطر
+Returns,المرتجعات
+Agreement Discount,خصم الاتفاق
+Net Sales,صافي المبيعات
+Cost of Goods Sold,تكلفة المباع
+Gross Profit,مجمل الربح
+Profit Before Admin,الربح قبل الإدارة
+Admin Share,نصيب الإدارة
+Operating Profit,ربح التشغيل
+Raw Materials,الخامات
+Packing,التعبئة
+Direct Labor,الأجور المباشرة
+Power,الطاقة
+Depreciation,الإهلاك
+Freight,الشحن
+Commission,العمولة
+Opening Stock (Unidentified),مخزون افتتاحي (غير مفصل)
+Unallocated,غير موزع
+Is Export,تصدير
+Sales Channel,قناة البيع
+Local,محلي
+Export,تصدير
+Sales Row ID,هوية سطر البيع
+Product Cost Center,مركز تكلفة المنتج
+Income Account,حساب الإيراد
+Discount Mode,طريقة الخصم
+Unit Amount,مبلغ للوحدة
+Percent,نسبة
+Discount per Unit,خصم الوحدة
+Return Amount,قيمة المرتجع
+Final Net Revenue,صافي الإيراد النهائي
+Revenue Budget Bulk Update,تعديل جماعي لموازنة المبيعات
+Revenue Budget Import,استيراد موازنة المبيعات
+Revenue Budget Settings,إعدادات موازنة المبيعات
+Revenue Budget Series,سلسلة موازنة المبيعات
+Item Cost Plan,خطة تكلفة الأصناف
+Quantity Change %,نسبة تغيير الكمية
+Price Change %,نسبة تغيير السعر
+Customer Scope,نطاق العملاء
+Item Scope,نطاق الأصناف
+All Customers,كل العملاء
+Selected Customers,عملاء محددون
+Customer Category,تصنيف العميل
+All Items,كل الأصناف
+Selected Items,أصناف محددة
+Preview,معاينة
+Apply,تطبيق
+Download Template,تنزيل النموذج
+Import Cost File,استيراد ملف التكلفة
+Create Revision,إنشاء مراجعة
+Revision Reason,سبب المراجعة
+Apply this change to {0} budgets? Approved budgets get a new revision.,تطبيق التعديل على {0} موازنة؟ الموازنات المعتمدة تأخذ مراجعة جديدة.
+{0} matching budgets are outside your permission and will not change.,{0} موازنة مطابقة خارج صلاحيتك ولن تتغير.
+Create or refresh {0} draft budgets?,إنشاء أو تحديث {0} موازنة مسودة؟
+{0} problems found. Nothing will be imported until they are fixed.,وُجدت {0} مشكلة. لن يُستورد شيء حتى تُصلح.
+{0} source budgets are outside your permission and are not copied.,{0} موازنة مصدر خارج صلاحيتك ولم تُنسخ.
+Same content as before. Nothing changed.,نفس المحتوى السابق. لم يتغير شيء.
+{0} totals and {1} shares imported.,تم استيراد {0} إجمالي و{1} حصة.
+{0} items have exceptions. Open the item rows to see them.,{0} صنف به استثناءات. افتح سطور الأصناف لرؤيتها.
+"Enter a quantity change, a price change, or both.",أدخل نسبة تغيير للكمية أو للسعر أو لكليهما.
+Preview the bulk update before applying it.,اعرض المعاينة قبل تطبيق التعديل الجماعي.
+This bulk update is already applied.,هذا التعديل الجماعي مطبق بالفعل.
+Budgets changed since the preview. Preview again before applying.,تغيرت الموازنات بعد المعاينة. أعد المعاينة قبل التطبيق.
+Fix the errors shown in the preview first. Nothing was applied.,أصلح الأخطاء الظاهرة في المعاينة أولًا. لم يُطبق شيء.
+Nothing to change.,لا يوجد ما يتغير.
+Nothing to import.,لا يوجد ما يُستورد.
+Preview the import before applying it.,اعرض المعاينة قبل تطبيق الاستيراد.
+This import is already applied.,هذا الاستيراد مطبق بالفعل.
+The source or the budgets changed since the preview. Preview again before applying.,تغير المصدر أو الموازنات بعد المعاينة. أعد المعاينة قبل التطبيق.
+The same content was already imported for this month in {0}.,نفس المحتوى تم استيراده لهذا الشهر من قبل في {0}.
+"Customer not found, ambiguous, or outside your permission.",العميل غير موجود أو ملتبس أو خارج صلاحيتك.
+Item code not found.,كود الصنف غير موجود.
+Not a number.,ليس رقمًا.
+Use LOCAL or EXPORT.,استخدم LOCAL أو EXPORT.
+Formulas are not accepted. Enter the value itself.,الصيغ غير مقبولة. أدخل القيمة نفسها.
+Use PERCENT or UNIT_AMOUNT. A discount without a mode is ambiguous.,استخدم PERCENT أو UNIT_AMOUNT. الخصم بدون طريقة ملتبس.
+"The file says {0} but quantity, price and discount give {1} ({2}).",الملف يذكر {0} لكن الكمية والسعر والخصم تعطي {1} ({2}).
+Customer {0} already has approved budget {1} for this month. Change it with a change request or a bulk update.,العميل {0} له موازنة معتمدة {1} لهذا الشهر. عدّلها بطلب تعديل أو بتعديل جماعي.
+Same customer and item as row {0}. An item appears once per budget.,نفس العميل والصنف في الصف {0}. الصنف يظهر مرة واحدة في الموازنة.
+Customer {0} has both LOCAL and EXPORT rows. A budget is one or the other.,العميل {0} له صفوف محلي وتصدير معًا. الموازنة إما محلي أو تصدير.
+The cost file needs two sheets named Totals and Shares.,ملف التكلفة يحتاج ورقتين باسم Totals و Shares.
+"Total {0} less retained {1} is {2}, but its shares add up to {3}: a difference of {4}.",الإجمالي {0} ناقص المتبقي {1} يساوي {2}، لكن مجموع حصصه {3}: الفرق {4}.
+No total line with this id: the share is an orphan.,لا يوجد سطر إجمالي بهذا المعرف: الحصة يتيمة.
+Repeated share id.,معرف حصة مكرر.
+Repeated line id.,معرف سطر مكرر.
+A retained amount needs a reason and a destination.,المبلغ المتبقي يحتاج سببًا ووجهة.
+No approved sales line with this id in the month.,لا يوجد سطر بيع معتمد بهذا المعرف في الشهر.
+The cost plan must be approved by someone other than its preparer.,يجب أن يعتمد خطة التكلفة شخص غير مُعدّها.
+Resolve the {0} item exceptions before approval.,عالج استثناءات {0} صنف قبل الاعتماد.
+An approved cost plan cannot be changed. Create a revision.,خطة التكلفة المعتمدة لا تتغير. أنشئ مراجعة.
+A revision needs a reason.,المراجعة تحتاج سببًا.
+A draft cost plan already exists for this company and month.,توجد خطة تكلفة مسودة لهذه الشركة والشهر.
+Sales {0} exceed opening plus production {1}: {2} units have no cost.,المبيعات {0} تتجاوز الافتتاحي والإنتاج {1}: {2} وحدة بلا تكلفة.
+Sold item has no material or conversion cost.,صنف مباع بلا تكلفة مواد أو تحويل.
+No approved customer budget for this month.,لا توجد موازنة عميل معتمدة لهذا الشهر.
+No approved cost plan for this month: the read holds sales only.,لا توجد خطة تكلفة معتمدة لهذا الشهر: القراءة تحمل المبيعات فقط.
+Approved sales changed after cost plan {0} was approved. Revise the cost plan.,تغيرت المبيعات المعتمدة بعد اعتماد خطة التكلفة {0}. راجع خطة التكلفة.
+{0} draft customer budgets of this month are not approved and are not in this read.,{0} موازنة عميل مسودة لهذا الشهر غير معتمدة وليست ضمن هذه القراءة.
+Sales line {0} of item {1} has no product cost center.,سطر البيع {0} للصنف {1} بلا مركز تكلفة للمنتج.
+"You are not permitted to read every {0} in this scope, so the result would be partial.",غير مصرح لك بقراءة كل {0} في هذا النطاق، فتكون النتيجة جزئية.
+Commercial plans support fiscal years that run from 1 January to 31 December. Fiscal Year {0} runs from {1} to {2}.,الخطط التجارية تدعم السنوات المالية من 1 يناير إلى 31 ديسمبر. السنة المالية {0} من {1} إلى {2}.
+Return Quantity Change,تعديل كمية المرتجع
+Packing Materials Item Group,مجموعة أصناف مواد التعبئة
+Allow the Preparer to Approve the Cost Plan,السماح للمُعد باعتماد خطة التكلفة
+Whole Unit Quantities,كميات بوحدات صحيحة
