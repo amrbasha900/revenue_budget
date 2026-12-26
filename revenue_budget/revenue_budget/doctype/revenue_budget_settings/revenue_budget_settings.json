@@ -5,7 +5,9 @@
  "engine": "InnoDB",
  "field_order": [
   "bulk_section",
-  "whole_unit_quantities"
+  "whole_unit_quantities",
+  "packing_item_group",
+  "allow_cost_plan_self_approval"
  ],
  "fields": [
   {
@@ -19,6 +21,19 @@
    "label": "Round Bulk Quantities To Whole Units",
    "default": "1",
    "description": "Applies to items whose stock UOM must be a whole number."
+  },
+  {
+   "fieldname": "packing_item_group",
+   "fieldtype": "Link",
+   "label": "Packing Materials Item Group",
+   "options": "Item Group",
+   "description": "BOM materials under this group count as packing; the rest count as raw materials."
+  },
+  {
+   "fieldname": "allow_cost_plan_self_approval",
+   "fieldtype": "Check",
+   "label": "Allow the Preparer to Approve the Cost Plan",
+   "default": "0"
   }
  ],
  "links": [],

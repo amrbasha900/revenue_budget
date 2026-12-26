@@ -101,6 +101,7 @@ class RevenueBudgetImport(Document):
 			doc.set_period()
 			doc.validate_category()
 			doc.calculate()
+			doc.validate_sales_row_ids()
 		except frappe.ValidationError as error:
 			frappe.clear_last_message()
 			problems.add(row_no, "customer", group.customer, str(error))
@@ -132,8 +133,9 @@ class RevenueBudgetImport(Document):
 					"discount_mode": line.discount_mode, "discount_unit_amount": line.discount_unit_amount,
 					"planned_discount_percentage": line.planned_discount_percentage,
 					"planned_return_quantity": line.planned_return_quantity,
-					# A line that stays in a refreshed draft keeps its identity.
-					"sales_row_id": kept.get(line.item_code),
+					# The file's own row id is the line identity, so cost shares can point at it. Without
+					# one, a line that stays in a refreshed draft keeps the identity it had.
+					"sales_row_id": line.source_row_id or kept.get(line.item_code),
 					"source_uom": line.source_uom, "source_qty": line.source_qty, "conversion_factor": line.conversion_factor,
 				},
 			)

@@ -146,3 +146,108 @@ def make_change(budget, change_type, details=None, submit=True, **head):
 	if submit:
 		doc.submit()
 	return doc
+
+
+def ensure_account(company, name, root_type="Expense"):
+	abbr = frappe.get_cached_value("Company", company, "abbr")
+	full = f"{name} - {abbr}"
+	if not frappe.db.exists("Account", full):
+		parent = frappe.db.get_value("Account", {"company": company, "root_type": root_type, "is_group": 1}, "name", order_by="lft desc")
+		frappe.get_doc(
+			{"doctype": "Account", "account_name": name, "company": company, "parent_account": parent, "root_type": root_type}
+		).insert(ignore_permissions=True)
+	return full
+
+
+def ensure_cost_center(company, number, name):
+	found = frappe.db.get_value("Cost Center", {"company": company, "cost_center_number": number})
+	if found:
+		return found
+	parent = frappe.db.get_value("Cost Center", {"company": company, "is_group": 1}, "name")
+	return frappe.get_doc(
+		{"doctype": "Cost Center", "cost_center_name": name, "cost_center_number": number, "company": company, "parent_cost_center": parent}
+	).insert(ignore_permissions=True).name
+
+
+# The January 2027 sample of the joint plan: 5 origins and 14 shares that total 34,000.
+SAMPLE_TOTALS = [
+	["line_id", "source_ref", "account", "original_cost_center", "financial_cost_center", "cost_type", "treatment", "monthly_amount", "retained_amount", "retained_reason", "retained_destination"],
+	["LABOR", "TEST-LABOR", "RB Labor - RBTA", "1001", "1001", "LABOR", "ELIGIBLE_CONVERSION", 11000, 0, "", ""],
+	["POWER", "TEST-POWER", "RB Power - RBTA", "1001", "1001", "POWER", "ELIGIBLE_CONVERSION", 7000, 0, "", ""],
+	["DEPRECIATION", "TEST-DEPRECIATION", "RB Depreciation - RBTA", "1001", "1001", "DEP", "ELIGIBLE_CONVERSION", 4000, 0, "", ""],
+	["FREIGHT", "TEST-FREIGHT", "RB Freight - RBTA", "3001", "3001", "FREIGHT", "SELLING", 8000, 0, "", ""],
+	["COMMISSION", "TEST-COMMISSION", "RB Commission - RBTA", "3001", "3001", "COMMISSION", "SELLING", 4000, 0, "", ""],
+]
+SAMPLE_SHARES = [
+	["share_id", "source_line_id", "item_code", "amount", "stock_uom", "quantity_basis", "quantity", "receiving_cost_center", "sales_row_id", "customer", "sales_channel"],
+	["LABOR-1", "LABOR", "RB-ITEM-A", 6600, "Nos", "GOOD_OUTPUT", 5000, "7101", "", "", ""],
+	["LABOR-2", "LABOR", "RB-ITEM-B", 4400, "Nos", "GOOD_OUTPUT", 3500, "7101", "", "", ""],
+	["POWER-1", "POWER", "RB-ITEM-A", 4000, "Nos", "GOOD_OUTPUT", 5000, "7101", "", "", ""],
+	["POWER-2", "POWER", "RB-ITEM-B", 3000, "Nos", "GOOD_OUTPUT", 3500, "7101", "", "", ""],
+	["DEPRECIATION-1", "DEPRECIATION", "RB-ITEM-A", 2400, "Nos", "GOOD_OUTPUT", 5000, "7101", "", "", ""],
+	["DEPRECIATION-2", "DEPRECIATION", "RB-ITEM-B", 1600, "Nos", "GOOD_OUTPUT", 3500, "7101", "", "", ""],
+	["FREIGHT-1", "FREIGHT", "RB-ITEM-A", 3500, "Nos", "DIRECT_SALE", 3500, "7101", "SALE-01", "RB Test Nile", "LOCAL"],
+	["FREIGHT-2", "FREIGHT", "RB-ITEM-A", 1500, "Nos", "DIRECT_SALE", 1500, "7101", "SALE-02", "RB Test Safa", "LOCAL"],
+	["FREIGHT-3", "FREIGHT", "RB-ITEM-B", 2000, "Nos", "DIRECT_SALE", 2000, "7101", "SALE-03", "RB Test Nile", "LOCAL"],
+	["FREIGHT-4", "FREIGHT", "RB-ITEM-B", 1000, "Nos", "DIRECT_SALE", 1500, "7101", "SALE-04", "RB Test Safa", "LOCAL"],
+	["COMMISSION-1", "COMMISSION", "RB-ITEM-A", 1750, "Nos", "DIRECT_SALE", 3500, "7101", "SALE-01", "RB Test Nile", "LOCAL"],
+	["COMMISSION-2", "COMMISSION", "RB-ITEM-A", 750, "Nos", "DIRECT_SALE", 1500, "7101", "SALE-02", "RB Test Safa", "LOCAL"],
+	["COMMISSION-3", "COMMISSION", "RB-ITEM-B", 1000, "Nos", "DIRECT_SALE", 2000, "7101", "SALE-03", "RB Test Nile", "LOCAL"],
+	["COMMISSION-4", "COMMISSION", "RB-ITEM-B", 500, "Nos", "DIRECT_SALE", 1500, "7101", "SALE-04", "RB Test Safa", "LOCAL"],
+]
+SAMPLE_MATERIALS = {"RB-ITEM-A": (7.6, 1.8), "RB-ITEM-B": (25000 / 3500, 6000 / 3500)}
+
+
+def setup_cost_master_data(data):
+	"""Accounts and cost centers of the sample, with the product line as the items' selling cost center."""
+	company = data.company
+	for name in ("RB Labor - RBTA", "RB Power - RBTA", "RB Depreciation - RBTA", "RB Freight - RBTA", "RB Commission"):
+		ensure_account(company, name)
+	data.income_account = ensure_account(company, "RB Sales", "Income")
+	data.factory = ensure_cost_center(company, "1001", "RB Factory")
+	data.selling = ensure_cost_center(company, "3001", "RB Local Selling")
+	data.product_line = ensure_cost_center(company, "7101", "RB Herbs")
+	for code in ("RB-ITEM-A", "RB-ITEM-B"):
+		item = frappe.get_doc("Item", code)
+		row = next((row for row in item.item_defaults if row.company == company), None) or item.append("item_defaults", {"company": company})
+		if row.selling_cost_center != data.product_line or row.income_account != data.income_account:
+			row.selling_cost_center, row.income_account = data.product_line, data.income_account
+			item.save(ignore_permissions=True)
+	frappe.db.commit()  # nosemgrep: test master data must survive the per-test rollback
+	return data
+
+
+def make_sample_sales(data, month="January"):
+	"""The four sample sales lines: 8,500 units, gross 180,000, net 170,000."""
+	rows = {
+		data.nile: [("SALE-01", "RB-ITEM-A", 3500, 21, 1), ("SALE-03", "RB-ITEM-B", 2000, 21, 1)],
+		data.safa: [("SALE-02", "RB-ITEM-A", 1500, 21, 1), ("SALE-04", "RB-ITEM-B", 1500, 22, 2)],
+	}
+	return [
+		make_budget(
+			data, customer=customer, month=month,
+			items=[
+				dict(sales_row_id=row_id, item_code=item, planned_qty=qty, planned_rate=rate, discount_mode="Unit Amount", discount_unit_amount=discount)
+				for row_id, item, qty, rate, discount in lines
+			],
+		)
+		for customer, lines in rows.items()
+	]
+
+
+def make_cost_plan(data, month="January", totals=None, shares=None, materials=None, submit=True, approver=None, **head):
+	plan = frappe.new_doc("Item Cost Plan")
+	plan.update({"company": data.company, "fiscal_year": data.fiscal_year, "budget_month": month})
+	plan.update(head)
+	for item_code, (raw, pack) in (SAMPLE_MATERIALS if materials is None else materials).items():
+		plan.append("items", {"item_code": item_code, "material_source": "Manual", "raw_unit_cost": raw, "pack_unit_cost": pack, "material_reason": "Approved standard cost sheet"})
+	plan.insert()
+	plan.load_tables(totals or SAMPLE_TOTALS, shares or SAMPLE_SHARES)
+	if submit:
+		frappe.db.set_single_value("Revenue Budget Settings", "allow_cost_plan_self_approval", 0 if approver else 1)
+		if approver:
+			frappe.set_user(approver)
+		plan = frappe.get_doc("Item Cost Plan", plan.name)
+		plan.submit()
+		frappe.set_user("Administrator")
+	return plan
