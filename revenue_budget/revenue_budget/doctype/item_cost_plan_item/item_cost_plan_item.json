@@ -1,0 +1,215 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "stock_uom",
+  "material_source",
+  "bom",
+  "raw_unit_cost",
+  "pack_unit_cost",
+  "material_reason",
+  "cb1",
+  "opening_qty",
+  "opening_value",
+  "opening_source",
+  "target_closing_qty",
+  "production_qty",
+  "production_qty_source",
+  "sb1",
+  "production_value",
+  "sold_qty",
+  "unit_cost",
+  "cogs",
+  "cb2",
+  "closing_qty",
+  "closing_value",
+  "surplus_opening_qty",
+  "components",
+  "exception"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "material_source",
+   "fieldtype": "Select",
+   "label": "Material Cost Source",
+   "options": "Manual\nBOM\nPrice List",
+   "default": "Manual",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "bom",
+   "fieldtype": "Link",
+   "label": "BOM",
+   "options": "BOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "raw_unit_cost",
+   "fieldtype": "Currency",
+   "label": "Raw Material Cost per Unit",
+   "options": "currency",
+   "precision": "9",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "pack_unit_cost",
+   "fieldtype": "Currency",
+   "label": "Packing Cost per Unit",
+   "options": "currency",
+   "precision": "9",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "material_reason",
+   "fieldtype": "Data",
+   "label": "Reason for Manual Cost"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "opening_qty",
+   "fieldtype": "Float",
+   "label": "Opening Qty"
+  },
+  {
+   "fieldname": "opening_value",
+   "fieldtype": "Currency",
+   "label": "Opening Value",
+   "options": "currency"
+  },
+  {
+   "fieldname": "opening_source",
+   "fieldtype": "Data",
+   "label": "Opening Source",
+   "read_only": 1
+  },
+  {
+   "fieldname": "target_closing_qty",
+   "fieldtype": "Float",
+   "label": "Target Closing Qty"
+  },
+  {
+   "fieldname": "production_qty",
+   "fieldtype": "Float",
+   "label": "Good Production Qty",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "production_qty_source",
+   "fieldtype": "Data",
+   "label": "Production Qty Source",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "fieldname": "production_value",
+   "fieldtype": "Currency",
+   "label": "Production Value",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sold_qty",
+   "fieldtype": "Float",
+   "label": "Sold Qty",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "unit_cost",
+   "fieldtype": "Currency",
+   "label": "Average Unit Cost",
+   "options": "currency",
+   "precision": "9",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cogs",
+   "fieldtype": "Currency",
+   "label": "Cost of Goods Sold",
+   "options": "currency",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closing_qty",
+   "fieldtype": "Float",
+   "label": "Closing Qty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closing_value",
+   "fieldtype": "Currency",
+   "label": "Closing Value",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "surplus_opening_qty",
+   "fieldtype": "Float",
+   "label": "Opening Not Needed This Month",
+   "read_only": 1
+  },
+  {
+   "fieldname": "components",
+   "fieldtype": "Long Text",
+   "label": "Cost Components",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "exception",
+   "fieldtype": "Small Text",
+   "label": "Exception",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 17:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Item Cost Plan Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

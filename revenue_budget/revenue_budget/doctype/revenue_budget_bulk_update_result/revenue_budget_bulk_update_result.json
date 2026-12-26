@@ -1,0 +1,108 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "budget",
+  "customer",
+  "status_before",
+  "action",
+  "lines_count",
+  "column_break_r1",
+  "change_request",
+  "result_budget",
+  "old_net_base",
+  "new_net_base",
+  "message"
+ ],
+ "fields": [
+  {
+   "fieldname": "budget",
+   "fieldtype": "Link",
+   "label": "Budget",
+   "options": "Customer Revenue Budget",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_before",
+   "fieldtype": "Data",
+   "label": "Status Before",
+   "read_only": 1
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "label": "Action",
+   "options": "\nDraft Edited\nRevision Created\nSkipped\nError",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines_count",
+   "fieldtype": "Int",
+   "label": "Lines",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_r1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "change_request",
+   "fieldtype": "Link",
+   "label": "Change Request",
+   "options": "Revenue Budget Change Request",
+   "read_only": 1
+  },
+  {
+   "fieldname": "result_budget",
+   "fieldtype": "Link",
+   "label": "Result Budget",
+   "options": "Customer Revenue Budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_net_base",
+   "fieldtype": "Currency",
+   "label": "Old Net (Company Currency)",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_net_base",
+   "fieldtype": "Currency",
+   "label": "New Net (Company Currency)",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Bulk Update Result",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

@@ -1,0 +1,276 @@
+import hashlib
+import json
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import add_days, cint, cstr, flt, now_datetime
+from frappe.utils.nestedset import get_descendants_of
+
+from revenue_budget import cost_file, costing, material_prices
+from revenue_budget.budget_utils import company_abbr, currency_precision, get_settings, money, period_dates
+from revenue_budget.plan_data import approved_sales, sales_fingerprint
+
+DOCTYPE = "Item Cost Plan"
+ITEM_INPUTS = (
+	"item_code", "material_source", "raw_unit_cost", "pack_unit_cost", "opening_qty", "opening_value",
+	"target_closing_qty", "production_qty", "cogs", "closing_value", "components",
+)
+
+
+class ItemCostPlan(Document):
+	"""One approved cost sheet per company and month: imported totals and shares, and item costing."""
+
+	def autoname(self):
+		start, _end = period_dates(self.fiscal_year, self.budget_month)
+		frappe.db.sql("select name from `tabCompany` where name=%s for update", self.company)
+		same_month = {"company": self.company, "fiscal_year": self.fiscal_year, "budget_month": self.budget_month}
+		if frappe.db.exists(DOCTYPE, {**same_month, "docstatus": 0}):
+			frappe.throw(_("A draft cost plan already exists for this company and month."))
+		active = frappe.db.get_value(DOCTYPE, {**same_month, "plan_status": "Active"}, ["name", "revision_no"], as_dict=True)
+		if active and self.supersedes != active.name:
+			frappe.throw(_("Cost plan {0} is active for this month. Create a revision from it.").format(active.name))
+		last = frappe.db.sql(
+			"select max(revision_no) from `tabItem Cost Plan` where company=%s and fiscal_year=%s and budget_month=%s",
+			(self.company, self.fiscal_year, self.budget_month),
+		)[0][0]
+		self.revision_no = cint(last) + 1
+		self.name = f"ICP-{company_abbr(self.company)}-{start.year}-{start.month:02d}-V{self.revision_no}"
+
+	def validate(self):
+		old = self.get_doc_before_save()
+		if old and old.docstatus == 1:
+			frappe.throw(_("An approved cost plan cannot be changed. Create a revision."))
+		if self.plan_status != "Draft":
+			frappe.throw(_("Status is managed by the system."))
+		self.period_start, self.period_end = period_dates(self.fiscal_year, self.budget_month)
+		self.currency = frappe.get_cached_value("Company", self.company, "default_currency")
+		self.prepared_by = self.prepared_by or frappe.session.user
+		if self.supersedes and not (self.revision_reason or "").strip():
+			frappe.throw(_("A revision needs a reason."))
+		if self.is_new() and not self.material_price_list:
+			self.material_price_list = material_prices.default_price_list()
+		self.recalculate()
+
+	# ---- calculation
+	def recalculate(self):
+		precision = currency_precision(self.currency)
+		sales = approved_sales(self.company, self.fiscal_year, self.budget_month)
+		problems = cost_file.Problems()
+		totals, shares = cost_file.check(
+			self.company, self.as_text_rows("totals", cost_file.TOTAL_COLUMNS),
+			self.as_text_rows("shares", cost_file.SHARE_COLUMNS), sales, precision, problems,
+		)
+		if problems:
+			frappe.throw(problems.text(), title=_("The cost plan has {0} problems").format(len(problems)))
+		for row, clean in zip(self.totals, totals):
+			row.update({key: value for key, value in clean.items() if key != "row_no"})
+		for row, clean in zip(self.shares, shares):
+			row.update(clean)
+		self.file_hash = cost_file.content_hash(totals, shares)
+		self.sales_fingerprint = sales_fingerprint(sales)
+		self.cost_items(totals, shares, sales, precision)
+		self.total_conversion = sum(flt(t.monthly_amount) for t in totals if t.treatment == "ELIGIBLE_CONVERSION")
+		self.total_selling = sum(flt(t.monthly_amount) for t in totals if t.treatment == "SELLING")
+		self.total_retained = sum(flt(t.retained_amount) for t in totals)
+		self.total_production_value = sum(flt(row.production_value) for row in self.items)
+		self.total_cogs = sum(flt(row.cogs) for row in self.items)
+		self.total_closing_value = sum(flt(row.closing_value) for row in self.items)
+		self.issues_count = len([row for row in self.items if row.exception])
+		payload = [self.file_hash, self.sales_fingerprint, sorted([cstr(row.get(key)) for key in ITEM_INPUTS] for row in self.items)]
+		self.fingerprint = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
+
+	def as_text_rows(self, table, columns):
+		rows = []
+		for row in self.get(table):
+			values = frappe._dict(row_no=row.idx)
+			for column in columns:
+				value = row.get(column)
+				values[column] = "" if value is None else (repr(value) if isinstance(value, float) else cstr(value))
+			rows.append(values)
+		return rows
+
+	def cost_items(self, totals, shares, sales, precision):
+		treatment = {total.line_id: total for total in totals}
+		conversion, output = {}, {}
+		for share in shares:
+			total = treatment[share.source_line_id]
+			if total.treatment != "ELIGIBLE_CONVERSION":
+				continue
+			by_type = conversion.setdefault(share.item_code, {})
+			by_type[total.cost_type] = by_type.get(total.cost_type, 0) + flt(share.amount)
+			if share.quantity_basis == "GOOD_OUTPUT":
+				output[share.item_code] = flt(share.quantity)
+		sold = {}
+		for line in sales:
+			sold[line.item_code] = sold.get(line.item_code, 0) + line.net_qty
+		previous = self.previous_plan()
+		opening = {row.item_code: row for row in previous.items if flt(row.closing_qty) or flt(row.closing_value)} if previous else {}
+		rows = {row.item_code: row for row in self.items}
+		if len(rows) != len(self.items):
+			frappe.throw(_("An item appears twice in the item costing table."))
+		for item_code in sorted({*sold, *conversion, *opening} - set(rows)):
+			source = "Price List" if self.material_price_list else "Manual"
+			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": source})
+		settings = get_settings()
+		packing = set()
+		if settings.packing_item_group:
+			packing = {settings.packing_item_group, *get_descendants_of("Item Group", settings.packing_item_group)}
+		prices = self.material_prices()
+		for row in self.items:
+			row.stock_uom = frappe.get_cached_value("Item", row.item_code, "stock_uom")
+			components = None
+			if previous:
+				before = opening.get(row.item_code)
+				row.opening_qty = flt(before.closing_qty) if before else 0
+				row.opening_value = flt(before.closing_value) if before else 0
+				row.opening_source = previous.name
+				components = {key: value.get("closing") for key, value in json.loads(before.components or "{}").items()} if before else None
+			else:
+				row.opening_source = _("Entered opening balance") if flt(row.opening_qty) else None
+			if row.item_code in output:
+				row.production_qty, row.production_qty_source = output[row.item_code], "Cost file"
+			elif row.production_qty_source != "Manual":
+				row.production_qty = costing.required_production(sold.get(row.item_code, 0), row.opening_qty, row.target_closing_qty)
+				row.production_qty_source = "Sales + target closing - opening"
+			found = problem = None
+			if row.material_source in ("BOM", "Price List"):
+				from_list = row.material_source == "Price List"
+				if from_list and not self.material_price_list:
+					problem = _("Choose a material price list on the plan, or change the material cost source.")
+				else:
+					found = costing.bom_unit_costs(row.item_code, packing, prices if from_list else None)
+					if not found:
+						problem = _("No active default BOM for this item.")
+					elif found.unpriced:
+						problem = _("No price in {0} on {1} for: {2}").format(
+							self.material_price_list, frappe.format(self.price_date, {"fieldtype": "Date"}), ", ".join(found.unpriced)
+						)
+				# A partly priced item would look cheaper than it is, so it shows no material cost at all.
+				usable = found and not problem
+				row.bom = found.bom if found else None
+				row.raw_unit_cost = found.raw_unit_cost if usable else 0
+				row.pack_unit_cost = found.pack_unit_cost if usable else 0
+			else:
+				row.bom = None
+			costing.cost_item(row, conversion.get(row.item_code, {}), sold.get(row.item_code, 0), components, precision)
+			if problem:
+				row.exception = "\n".join(filter(None, [row.exception, problem]))
+
+	def material_prices(self):
+		"""Prices of every material used by the items priced from the plan's price list."""
+		if not self.material_price_list:
+			self.price_date = None
+			return {}
+		self.price_date = self.price_date or self.period_start
+		codes = set()
+		for row in self.items:
+			materials = costing.bom_materials(row.item_code) if row.material_source == "Price List" else None
+			if materials:
+				codes.update(line.item_code for line in materials.rows)
+		return material_prices.price_list_rates(self.material_price_list, codes, self.price_date, self.currency)
+
+	def previous_plan(self):
+		name = frappe.db.get_value(
+			DOCTYPE, {"company": self.company, "period_end": add_days(self.period_start, -1), "plan_status": "Active", "docstatus": 1}
+		)
+		return frappe.get_doc(DOCTYPE, name) if name else None
+
+	# ---- file
+	@frappe.whitelist()
+	def import_file(self):
+		"""Replace the totals and shares with the attached file. One problem imports nothing."""
+		self.check_permission("write")
+		if self.docstatus != 0:
+			frappe.throw(_("Only a draft cost plan can be imported into."))
+		if not self.file:
+			frappe.throw(_("Attach the cost file first."))
+		file = frappe.get_doc("File", {"file_url": self.file})
+		file.check_permission("read")
+		totals_table, shares_table = cost_file.read_workbook(file.get_content())
+		return self.load_tables(totals_table, shares_table)
+
+	def load_tables(self, totals_table, shares_table):
+		problems = cost_file.Problems()
+		total_rows = cost_file.to_rows(totals_table, cost_file.TOTAL_COLUMNS, ("line_id", "account", "original_cost_center", "cost_type", "treatment", "monthly_amount"), "Totals", problems)
+		share_rows = cost_file.to_rows(shares_table, cost_file.SHARE_COLUMNS, ("share_id", "source_line_id", "item_code", "amount"), "Shares", problems)
+		precision = currency_precision(frappe.get_cached_value("Company", self.company, "default_currency"))
+		sales = approved_sales(self.company, self.fiscal_year, self.budget_month)
+		totals, shares = cost_file.check(self.company, total_rows, share_rows, sales, precision, problems)
+		if problems:
+			frappe.throw(problems.text(), title=_("The cost file has {0} problems. Nothing was imported.").format(len(problems)))
+		digest = cost_file.content_hash(totals, shares)
+		unchanged = digest == self.file_hash and len(self.totals) == len(totals) and len(self.shares) == len(shares)
+		if not unchanged:
+			self.set("totals", [])
+			self.set("shares", [])
+			for total in totals:
+				self.append("totals", {key: value for key, value in total.items() if key != "row_no"})
+			for share in shares:
+				self.append("shares", share)
+		self.save()
+		return {"unchanged": unchanged, "totals": len(totals), "shares": len(shares)}
+
+	# ---- approval
+	def before_submit(self):
+		frappe.db.sql("select name from `tabCompany` where name=%s for update", self.company)
+		if not self.totals and not any(flt(row.cogs) for row in self.items):
+			frappe.throw(_("The cost plan is empty."))
+		if self.issues_count:
+			frappe.throw(_("Resolve the {0} item exceptions before approval.").format(self.issues_count))
+		for row in self.items:
+			if row.material_source == "Manual" and flt(row.production_qty) and not (row.material_reason or "").strip():
+				frappe.throw(_("Item {0}: a manual material cost needs its source or reason.").format(row.item_code))
+		if frappe.session.user == self.prepared_by and not cint(get_settings().allow_cost_plan_self_approval):
+			frappe.throw(_("The cost plan must be approved by someone other than its preparer."))
+		same_month = {"company": self.company, "fiscal_year": self.fiscal_year, "budget_month": self.budget_month}
+		active = frappe.db.get_value(DOCTYPE, {**same_month, "plan_status": "Active", "name": ["!=", self.name]})
+		if active:
+			if active != self.supersedes:
+				frappe.throw(_("Cost plan {0} is active for this month. Create a revision from it.").format(active))
+			frappe.db.set_value(DOCTYPE, active, {"plan_status": "Superseded", "superseded_by": self.name}, update_modified=False)
+		self.plan_status = "Active"
+		self.approved_by, self.approved_on = frappe.session.user, now_datetime()
+
+	def on_cancel(self):
+		frappe.throw(_("An approved cost plan is replaced by a revision, not cancelled."))
+
+	def on_trash(self):
+		if self.docstatus or self.plan_status != "Draft":
+			frappe.throw(_("Approved cost plans are kept as history."))
+
+
+@frappe.whitelist()
+def create_revision(name, reason):
+	"""A new draft that carries the active plan's content and will replace it on approval."""
+	old = frappe.get_doc(DOCTYPE, name)
+	old.check_permission("read")
+	frappe.has_permission(DOCTYPE, "create", throw=True)
+	if old.plan_status != "Active" or old.docstatus != 1:
+		frappe.throw(_("Only the active cost plan can be revised."))
+	new = frappe.copy_doc(old)
+	new.update({"supersedes": old.name, "revision_reason": reason, "plan_status": "Draft", "prepared_by": frappe.session.user, "approved_by": None, "approved_on": None, "superseded_by": None})
+	new.docstatus = 0
+	for row in new.get_all_children():
+		row.docstatus = 0
+	new.insert()
+	return new.name
+
+
+@frappe.whitelist()
+def download_template():
+	"""An empty workbook with the Totals and Shares sheets and their accepted columns."""
+	from io import BytesIO
+
+	from openpyxl import Workbook
+
+	frappe.has_permission(DOCTYPE, "read", throw=True)
+	book = Workbook()
+	book.active.title = "Totals"
+	book.active.append(list(cost_file.TOTAL_COLUMNS))
+	book.create_sheet("Shares").append(list(cost_file.SHARE_COLUMNS))
+	out = BytesIO()
+	book.save(out)
+	frappe.response["filename"] = "item_cost_plan_template.xlsx"
+	frappe.response["filecontent"] = out.getvalue()
+	frappe.response["type"] = "binary"

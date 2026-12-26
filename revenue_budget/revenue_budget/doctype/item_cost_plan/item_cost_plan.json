@@ -1,0 +1,397 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "fiscal_year",
+  "budget_month",
+  "period_start",
+  "period_end",
+  "cb_head",
+  "plan_status",
+  "revision_no",
+  "supersedes",
+  "superseded_by",
+  "revision_reason",
+  "currency",
+  "sb_file",
+  "file",
+  "material_price_list",
+  "price_date",
+  "cb_file",
+  "file_hash",
+  "sales_fingerprint",
+  "fingerprint",
+  "sb_totals",
+  "totals",
+  "sb_shares",
+  "shares",
+  "sb_items",
+  "items",
+  "sb_sum",
+  "total_conversion",
+  "total_selling",
+  "total_retained",
+  "cb_sum",
+  "total_production_value",
+  "total_cogs",
+  "total_closing_value",
+  "sb_review",
+  "issues_count",
+  "prepared_by",
+  "cb_review",
+  "approved_by",
+  "approved_on",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "budget_month",
+   "fieldtype": "Select",
+   "label": "Month",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "period_start",
+   "fieldtype": "Date",
+   "label": "Period Start",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "period_end",
+   "fieldtype": "Date",
+   "label": "Period End",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "plan_status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nActive\nSuperseded",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "default": "1",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "supersedes",
+   "fieldtype": "Link",
+   "label": "Supersedes",
+   "options": "Item Cost Plan",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "label": "Superseded By",
+   "options": "Item Cost Plan",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revision_reason",
+   "fieldtype": "Small Text",
+   "label": "Revision Reason",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_file",
+   "fieldtype": "Section Break",
+   "label": "Cost File"
+  },
+  {
+   "fieldname": "file",
+   "fieldtype": "Attach",
+   "label": "Cost File (Totals and Shares sheets)",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "material_price_list",
+   "fieldtype": "Link",
+   "label": "Material Price List",
+   "options": "Price List",
+   "description": "Starts from Revenue Budget Settings. Items whose material cost source is Price List are priced from it."
+  },
+  {
+   "fieldname": "price_date",
+   "fieldtype": "Date",
+   "label": "Price Date",
+   "description": "The prices in force on this date are used. Left empty, the first day of the month."
+  },
+  {
+   "fieldname": "cb_file",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "file_hash",
+   "fieldtype": "Data",
+   "label": "File Content Hash",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sales_fingerprint",
+   "fieldtype": "Data",
+   "label": "Approved Sales Fingerprint",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fingerprint",
+   "fieldtype": "Data",
+   "label": "Plan Fingerprint",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_totals",
+   "fieldtype": "Section Break",
+   "label": "Monthly Totals"
+  },
+  {
+   "fieldname": "totals",
+   "fieldtype": "Table",
+   "label": "Totals",
+   "options": "Item Cost Plan Total"
+  },
+  {
+   "fieldname": "sb_shares",
+   "fieldtype": "Section Break",
+   "label": "Item Shares"
+  },
+  {
+   "fieldname": "shares",
+   "fieldtype": "Table",
+   "label": "Shares",
+   "options": "Item Cost Plan Share"
+  },
+  {
+   "fieldname": "sb_items",
+   "fieldtype": "Section Break",
+   "label": "Item Costing"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Item Cost Plan Item"
+  },
+  {
+   "fieldname": "sb_sum",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "total_conversion",
+   "fieldtype": "Currency",
+   "label": "Conversion Cost",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_selling",
+   "fieldtype": "Currency",
+   "label": "Selling Cost",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_retained",
+   "fieldtype": "Currency",
+   "label": "Retained Amount",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_sum",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_production_value",
+   "fieldtype": "Currency",
+   "label": "Production Value",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_cogs",
+   "fieldtype": "Currency",
+   "label": "Cost of Goods Sold",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_closing_value",
+   "fieldtype": "Currency",
+   "label": "Closing Stock Value",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_review",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "issues_count",
+   "fieldtype": "Int",
+   "label": "Open Exceptions",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "prepared_by",
+   "fieldtype": "Link",
+   "label": "Prepared By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_review",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Item Cost Plan",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 17:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Item Cost Plan",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "budget_month",
+ "search_fields": "company,budget_month,plan_status"
+}

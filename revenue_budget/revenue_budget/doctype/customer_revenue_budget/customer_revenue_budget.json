@@ -1,0 +1,358 @@
+{
+ "actions": [],
+ "creation": "2026-11-16 12:35:41.532149",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "customer_category",
+  "is_export",
+  "sales_channel",
+  "customer_group",
+  "territory",
+  "fiscal_year",
+  "budget_month",
+  "period_start",
+  "period_end",
+  "revision_no",
+  "series_key",
+  "series",
+  "supersedes",
+  "superseded_by",
+  "column_break_krlg",
+  "budget_status",
+  "company",
+  "currency",
+  "exchange_rate",
+  "amended_from",
+  "items_section",
+  "items",
+  "section_break_kgrb",
+  "total_net_revenue_base",
+  "total_net_revenue",
+  "column_break_imwv",
+  "total_discount_amount",
+  "total_gross_revenue",
+  "final_section",
+  "total_qty",
+  "total_return_amount",
+  "column_break_fn",
+  "total_commercial_discount",
+  "total_final_net_revenue",
+  "total_final_net_revenue_base"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1
+  },
+  {
+   "fieldname": "budget_month",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Budget Month",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "budget_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Budget Status",
+   "options": "Draft\nActive\nSuperseded\nCancelled",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "revision_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Revision",
+   "read_only": 1
+  },
+  {
+   "fieldname": "series_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Series Key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "supersedes",
+   "fieldtype": "Link",
+   "label": "Supersedes",
+   "options": "Customer Revenue Budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "label": "Superseded By",
+   "options": "Customer Revenue Budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Revenue Budget Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_gross_revenue",
+   "fieldtype": "Currency",
+   "label": "Gross Total",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Total",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_net_revenue",
+   "fieldtype": "Currency",
+   "label": "Net Total",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_net_revenue_base",
+   "fieldtype": "Currency",
+   "label": "Net Total (Base)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_krlg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Customer Revenue Budget",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Items"
+  },
+  {
+   "fieldname": "section_break_kgrb",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_imwv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer_category",
+   "fieldtype": "Link",
+   "label": "Customer Category",
+   "options": "Revenue Budget Customer Category",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sales_channel",
+   "fieldtype": "Select",
+   "label": "Sales Channel",
+   "options": "\nLocal\nExport",
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "read_only": 1,
+   "hidden": 0
+  },
+  {
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "Customer Group",
+   "options": "Customer Group",
+   "read_only": 1
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "label": "Territory",
+   "options": "Territory",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_start",
+   "fieldtype": "Date",
+   "label": "Period Start",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_end",
+   "fieldtype": "Date",
+   "label": "Period End",
+   "read_only": 1
+  },
+  {
+   "fieldname": "series",
+   "fieldtype": "Link",
+   "label": "Series",
+   "options": "Revenue Budget Series",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "final_section",
+   "fieldtype": "Section Break",
+   "label": "Final Net Revenue"
+  },
+  {
+   "fieldname": "total_qty",
+   "fieldtype": "Float",
+   "label": "Total Quantity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_return_amount",
+   "fieldtype": "Currency",
+   "label": "Total Return Amount",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_fn",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_commercial_discount",
+   "fieldtype": "Currency",
+   "label": "Total Commercial Discount",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_final_net_revenue",
+   "fieldtype": "Currency",
+   "label": "Total Final Net Revenue",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_final_net_revenue_base",
+   "fieldtype": "Currency",
+   "label": "Total Final Net Revenue (Company Currency)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_export",
+   "fieldtype": "Check",
+   "label": "Is Export",
+   "default": "0",
+   "description": "Tick for an export customer. Leave empty for a local customer."
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Customer Revenue Budget",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "write": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
