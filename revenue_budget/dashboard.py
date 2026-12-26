@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from revenue_budget.permissions import ACTIVE, BUDGET, is_partial_scope, permitted_budget_query
 from revenue_budget.revenue_budget.report.mix_common import MONTHS
 
 
@@ -81,28 +82,26 @@ def get_dashboard(company=None, fiscal_year=None, customer_category=None, custom
     if not frappe.has_permission("Company", "read", company):
         frappe.throw(_("Not permitted for selected company"), frappe.PermissionError)
 
-    params = {"company": company, "fiscal_year": fiscal_year}
-    conditions = [
-        "b.docstatus=1", "b.budget_status='Active'",
-        "b.company=%(company)s", "b.fiscal_year=%(fiscal_year)s",
-    ]
-    for field, column in (
-        ("customer_category", "b.customer_category"), ("customer", "b.customer"),
-        ("item_group", "i.item_group"), ("budget_month", "b.budget_month"),
-    ):
+    parent_filters = {"company": company, "fiscal_year": fiscal_year, **ACTIVE}
+    for field in ("customer_category", "customer", "budget_month"):
         value = locals()[field]
         if value:
-            conditions.append(column + "=%(" + field + ")s")
-            params[field] = value
-
-    # Explicitly count DISTINCT parent budgets to avoid inflating count by child rows.
+            parent_filters[field] = value
+    params, conditions = {}, ["1=1"]
+    if item_group:
+        conditions.append("i.item_group=%(item_group)s")
+        params["item_group"] = item_group
+    # The parent budgets come from the permission-scoped list query; children are read after it.
+    parents = permitted_budget_query(
+        parent_filters, ("name", "customer", "customer_category", "budget_month", "exchange_rate")
+    )
     rows = frappe.db.sql("""
         SELECT b.name AS budget, b.customer, c.customer_name, b.customer_category,
                b.budget_month, i.item_code, i.item_name, i.item_group, i.uom,
                i.planned_qty AS qty,
                i.planned_gross_revenue * b.exchange_rate AS gross,
                i.planned_net_revenue_base AS net
-        FROM `tabCustomer Revenue Budget` b
+        FROM (""" + parents + """) b
         INNER JOIN `tabRevenue Budget Item` i
             ON i.parent=b.name AND i.parenttype='Customer Revenue Budget'
             AND i.parentfield='items'
@@ -111,4 +110,7 @@ def get_dashboard(company=None, fiscal_year=None, customer_category=None, custom
         params, as_dict=True
     )
     currency = frappe.db.get_value("Company", company, "default_currency")
-    return build_dashboard(rows, len({row.budget for row in rows}), currency)
+    result = build_dashboard(rows, len({row.budget for row in rows}), currency)
+    # Shares and totals cover only what this user may read; say so when that is not everything.
+    result["partial_scope"] = is_partial_scope(BUDGET, parent_filters)
+    return result

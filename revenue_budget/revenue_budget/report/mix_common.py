@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from revenue_budget.permissions import ACTIVE, permitted_budget_query
+
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
 METRICS = {
@@ -48,25 +50,26 @@ def fetch_rows(filters):
         frappe.throw(_("Not permitted"), frappe.PermissionError)
     if not frappe.has_permission("Company", "read", filters.company):
         frappe.throw(_("Not permitted for company"), frappe.PermissionError)
-    clauses = ["b.docstatus = 1", "b.budget_status = 'Active'",
-               "b.fiscal_year = %(fiscal_year)s", "b.company = %(company)s"]
-    params = {"fiscal_year": filters.fiscal_year, "company": filters.company}
-    for field, column in (
-        ("customer_category", "b.customer_category"),
-        ("customer", "b.customer"),
-        ("item_group", "i.item_group"),
-        ("item_code", "i.item_code"),
-    ):
+    parent_filters = {"fiscal_year": filters.fiscal_year, "company": filters.company, **ACTIVE}
+    for field in ("customer_category", "customer"):
+        if filters.get(field):
+            parent_filters[field] = filters[field]
+    clauses, params = ["1=1"], {}
+    for field, column in (("item_group", "i.item_group"), ("item_code", "i.item_code")):
         if filters.get(field):
             clauses.append(column + " = %(" + field + ")s")
             params[field] = filters[field]
-
+    # Parents first, from the permission-scoped list query. Every share and denominator built on
+    # these rows therefore covers only the budgets this user may read.
+    parents = permitted_budget_query(
+        parent_filters, ("name", "customer", "customer_category", "budget_month", "exchange_rate")
+    )
     return frappe.db.sql("""
         SELECT b.customer_category, b.customer, c.customer_name,
                i.item_group, i.item_code, i.item_name, b.budget_month,
                SUM(i.planned_gross_revenue * b.exchange_rate) AS gross,
                SUM(i.planned_net_revenue_base) AS net
-        FROM `tabCustomer Revenue Budget` b
+        FROM (""" + parents + """) b
         INNER JOIN `tabRevenue Budget Item` i
             ON i.parent=b.name AND i.parenttype='Customer Revenue Budget'
             AND i.parentfield='items'

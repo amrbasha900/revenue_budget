@@ -4,6 +4,7 @@ from collections import defaultdict
 import frappe
 from frappe import _
 from revenue_budget.commercial_forecast import MONTHS, forecast, _year
+from revenue_budget.permissions import is_partial_scope
 
 
 def execute(filters=None):
@@ -19,8 +20,10 @@ def execute(filters=None):
                   "docstatus":1, "plan_status":"Active"}
     if filters.get("customer"): conditions["customer"] = filters.customer
     if filters.get("customer_category"): conditions["customer_category"] = filters.customer_category
-    plans = frappe.get_all("Revenue Commercial Plan",filters=conditions,
-                          fields=["name","customer"],order_by="customer")
+    # Only the plans this user may read; the total row below is labelled when that is not all of them.
+    plans = frappe.get_list("Revenue Commercial Plan",filters=conditions,
+                           fields=["name","customer"],order_by="customer",limit_page_length=0)
+    partial = is_partial_scope("Revenue Commercial Plan", conditions)
     metrics = [
         ("gross_sales", _("Planned Sales Before Item Discount")),
         ("sales_after_item_discount", _("Planned Sales After Item Discount")),
@@ -52,7 +55,7 @@ def execute(filters=None):
             row["annual_total"]=round(sum(month[key] for month in data["rows"]),2)
             results.append(row)
     for key,label in metrics:
-        row={"customer":"","metric":_("TOTAL") + " - " + label}
+        row={"customer":"","metric":(_("TOTAL OF PERMITTED CUSTOMERS") if partial else _("TOTAL")) + " - " + label}
         for i in range(1,13):
             row[f"month_{i}"]=round(aggregate[key][i],2)
         row["annual_total"]=round(sum(aggregate[key].values()),2)

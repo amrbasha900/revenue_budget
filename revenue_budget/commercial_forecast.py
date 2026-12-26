@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from revenue_budget.permissions import require_full_scope
+
 MONTHS = ("January", "February", "March", "April", "May", "June",
           "July", "August", "September", "October", "November", "December")
 M_INDEX = {m: i for i, m in enumerate(MONTHS)}
@@ -156,10 +158,15 @@ def _spread(amount, months, weights):
 
 
 def sales_for_year(company, customer, year):
-    records = frappe.get_all("Customer Revenue Budget", filters={
+    scope = {
         "company": company, "customer": customer, "fiscal_year": str(year),
         "docstatus": 1, "budget_status": "Active",
-    }, fields=["name", "budget_month", "exchange_rate"])
+    }
+    # Tiers and discounts depend on the customer's whole year: a partial view would silently
+    # change the award, so the calculation stops unless every budget of the year is readable.
+    require_full_scope("Customer Revenue Budget", scope, _("budget of this customer"))
+    records = frappe.get_all("Customer Revenue Budget", filters=scope,
+                             fields=["name", "budget_month", "exchange_rate"])
     monthly = defaultdict(lambda: {"gross": 0.0, "after_item_discount": 0.0, "items": []})
     for record in records:
         budget = frappe.get_doc("Customer Revenue Budget", record.name)
@@ -287,7 +294,11 @@ def active_plan(company, customer, year):
     }, pluck="name")
     if len(names) > 1:
         frappe.throw(_("More than one active commercial plan exists for this period."))
-    return frappe.get_doc("Revenue Commercial Plan", names[0]) if names else None
+    if not names:
+        return None
+    plan = frappe.get_doc("Revenue Commercial Plan", names[0])
+    plan.check_permission("read")
+    return plan
 
 
 def forecast(company, customer, year, draft_plan=None):
