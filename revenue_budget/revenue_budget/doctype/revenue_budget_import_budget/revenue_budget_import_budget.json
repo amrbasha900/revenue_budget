@@ -8,6 +8,7 @@
   "budget",
   "action",
   "lines_count",
+  "old_net_base",
   "net_base"
  ],
  "fields": [
@@ -43,9 +44,16 @@
    "read_only": 1
   },
   {
+   "fieldname": "old_net_base",
+   "fieldtype": "Currency",
+   "label": "Net Before (Base)",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
    "fieldname": "net_base",
    "fieldtype": "Currency",
-   "label": "Net (Company Currency)",
+   "label": "Net After (Base)",
    "in_list_view": 1,
    "read_only": 1
   }

@@ -21,6 +21,7 @@
   "rows_count",
   "customers_count",
   "errors_count",
+  "skipped_count",
   "column_break_i3",
   "total_qty",
   "total_gross",
@@ -150,6 +151,13 @@
    "label": "Errors",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "skipped_count",
+   "fieldtype": "Int",
+   "label": "Budgets Outside Your Permission",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "column_break_i3",
