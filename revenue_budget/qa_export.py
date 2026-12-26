@@ -7,7 +7,7 @@ view belong to Financial Budget and are left out rather than written as zero.
 import frappe
 from frappe.utils import flt
 
-from revenue_budget.item_income import grouped, statement
+from revenue_budget.item_income import FACTORY_NET, grouped, statement
 
 HEADER = ("month", "basis", "view", "member", "metric", "value")
 VIEWS = (("ITEM_CUSTOMER", "Item and Customer"), ("ITEM", "Item"), ("CUSTOMER", "Customer"), ("COMPANY", "Company"))
@@ -27,12 +27,22 @@ def observed(company, fiscal_year, budget_month, names=None):
 	def alias(value):
 		return names.get(value, value)
 
-	metrics = ["QTY", "GROSS", "DISCOUNT", "NET", *data.components, "COGS", "GROSS_PROFIT", *data.selling, "PRE_ADMIN"]
+	optional = [metric for metric in ("RETURNS", "COMMERCIAL_DISCOUNT") if any(values[metric] for values in data.cells.values())]
+	factory = [FACTORY_NET] if any(row["metric"] == FACTORY_NET for row in data.unattributed) else []
+	metrics = ["QTY", "GROSS", "DISCOUNT", *optional, "NET", *data.components, "COGS", "GROSS_PROFIT", *factory, *data.selling, "PRE_ADMIN"]
 	for code, view in VIEWS:
 		for key, values in grouped(data, view).items():
-			member = "~".join(alias(part) for part in key)
+			member = "~".join(alias(part) or "UNASSIGNED" for part in key)
 			for metric in metrics:
 				put(code, member, metric, values.get(metric, 0.0))
+
+	if not data.has_cost:
+		# The sales are approved and the cost does not fit them: no profit, center or stock figure is final.
+		return rows
+
+	for row in data.unattributed:
+		center = frappe.db.get_value("Cost Center", row["cost_center"], "cost_center_number") or row["cost_center"]
+		put("UNATTRIBUTED", f"{alias(center)}~{row['root_key'].split('|')[3]}", "PRE_ADMIN", row["amount"])
 
 	centers, lines = {}, {}
 	for row in data.result["rows"]:

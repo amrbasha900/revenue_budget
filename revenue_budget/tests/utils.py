@@ -1,5 +1,7 @@
 """Master data and builders shared by the revenue budget tests."""
 
+import copy
+
 import frappe
 from frappe.utils import getdate
 
@@ -235,6 +237,13 @@ SAMPLE_SHARES = [
 	["COMMISSION-4", "COMMISSION", "RB-ITEM-B", 500, "Nos", "DIRECT_SALE", 1500, "7101", "SALE-04", "RB Test Safa", "LOCAL"],
 ]
 SAMPLE_MATERIALS = {"RB-ITEM-A": (7.6, 1.8), "RB-ITEM-B": (25000 / 3500, 6000 / 3500)}
+
+
+def idle_power(destination="Period expense"):
+	"""The sample totals with 7,500 of power, of which 500 is idle capacity kept out of the product cost."""
+	totals = copy.deepcopy(SAMPLE_TOTALS)
+	totals[2][7:] = [7500, 500, "Idle capacity approved by finance", destination]
+	return totals
 
 
 def setup_cost_master_data(data):

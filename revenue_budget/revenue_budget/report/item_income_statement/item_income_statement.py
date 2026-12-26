@@ -2,8 +2,9 @@
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
-from revenue_budget.item_income import UNALLOCATED, grouped, statement
+from revenue_budget.item_income import FACTORY_NET, grouped, statement
 
 LABELS = {
 	"RAW": "Raw Materials", "PACK": "Packing", "LABOR": "Direct Labor", "POWER": "Power", "DEP": "Depreciation",
@@ -32,16 +33,20 @@ def execute(filters=None):
 		columns.append({"fieldname": "customer", "label": _("Customer"), "fieldtype": "Link", "options": "Customer", "width": 170})
 	if view == "Company":
 		columns.append({"fieldname": "company", "label": _("Company"), "fieldtype": "Data", "width": 170})
+	factory = any(row["metric"] == FACTORY_NET for row in data.unattributed)
 	columns += [
 		{"fieldname": "QTY", "label": _("Net Quantity"), "fieldtype": "Float", "width": 110},
 		money("GROSS", _("Gross Sales")), money("DISCOUNT", _("Line Discount")), money("RETURNS", _("Returns")),
 		money("COMMERCIAL_DISCOUNT", _("Agreement Discount")), money("NET", _("Net Sales")),
 		*[money(key, _(LABELS.get(key, key.title()))) for key in data.components],
 		money("COGS", _("Cost of Goods Sold")), money("GROSS_PROFIT", _("Gross Profit")),
+		*([money(FACTORY_NET, _("Factory Cost Not Absorbed"))] if factory else []),
 		*[money(key, _(LABELS.get(key, key.title()))) for key in data.selling],
 		money("PRE_ADMIN", _("Profit Before Admin")),
 		{"fieldname": "ADMIN", "label": _("Admin Share"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "OPERATING_PROFIT", "label": _("Operating Profit"), "fieldtype": "Data", "width": 130},
+		{"fieldname": "cost_center", "label": _("Cost Center"), "fieldtype": "Link", "options": "Cost Center", "width": 150},
+		{"fieldname": "reason", "label": _("Note"), "fieldtype": "Data", "width": 260},
 		{"fieldname": "currency", "label": _("Currency"), "fieldtype": "Link", "options": "Currency", "hidden": 1},
 	]
 	rows = []
@@ -57,11 +62,23 @@ def execute(filters=None):
 			row["customer"] = key[0]
 		else:
 			row["company"] = filters.company
-		for field in ("item_code", "customer"):
-			if row.get(field) == UNALLOCATED:
-				row[field] = _(UNALLOCATED)
+		if not (row.get("item_code") or row.get("customer") or row.get("company")):
+			row["reason"] = _("Belongs to no customer") if view == "Customer" else _("Belongs to no item")
 		rows.append(row)
+	# A period cost that no sale carries: one row per origin, with its center and reason, in every view.
+	for origin in data.unattributed:
+		row = dict(
+			origin["values"], currency=currency, ADMIN=pending, OPERATING_PROFIT=pending, unattributed=1,
+			cost_center=origin["cost_center"], reason=_("Not attributed to a sale: {0}").format(origin["reason"] or origin["statement_line"]),
+		)
+		rows.append(row)
+	if view == "Company" and data.unattributed and rows:
+		total, own = rows[0], rows[1:]
+		linked = {key: flt(value - sum(flt(row.get(key)) for row in own), data.result["precision"]) for key, value in total.items() if isinstance(value, float)}
+		rows = [dict(total, **linked, company=None, reason=_("Attributed to sales")), *own, total]
 	message = None
+	if not data.has_cost and rows:
+		rows = [{**row, "reason": _("Cost and profit are withheld: see the message above")} for row in rows]
 	if data.result["issues"]:
 		message = "<br>".join(f"{issue['severity']}: {issue['message']}" for issue in data.result["issues"][:20])
 	return columns, rows, message
