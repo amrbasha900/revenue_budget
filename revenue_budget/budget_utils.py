@@ -73,14 +73,15 @@ def last_is_export(company, customer, exclude=None):
 	return cint(rows[0].is_export) if rows else None
 
 
-def item_defaults(item_code, company, item_group=None):
+def item_defaults(item_code, company, item_group=None, brand=None):
 	"""Selling cost center and income account for a sale line.
 
 	The item's own defaults for the company win; the item group fills whatever the item leaves
-	empty. A value nobody has set yet stays empty.
+	empty, then the brand fills what is still empty, the order ERPNext uses on a sales invoice.
+	A value nobody has set yet stays empty.
 	"""
 	result = frappe._dict(cost_center=None, income_account=None)
-	for parenttype, parent in (("Item", item_code), ("Item Group", item_group)):
+	for parenttype, parent in (("Item", item_code), ("Item Group", item_group), ("Brand", brand)):
 		if not parent or (result.cost_center and result.income_account):
 			continue
 		row = frappe.db.get_value(

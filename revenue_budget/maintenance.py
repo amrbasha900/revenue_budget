@@ -19,6 +19,8 @@ from revenue_budget.budget_utils import (
 
 BUDGET = "Customer Revenue Budget"
 LINE = "Revenue Budget Item"
+# What a line keeps from its item: line field -> item field.
+ITEM_SNAPSHOT = {"item_name": "item_name", "item_group": "item_group", "brand": "brand", "uom": "stock_uom"}
 
 
 def backfill_budgets(dry_run=False):
@@ -112,7 +114,7 @@ def _previous_row_ids(budget):
 def _missing_defaults(row, company):
 	if row.product_cost_center and row.income_account:
 		return {}
-	defaults = item_defaults(row.item_code, company, row.item_group)
+	defaults = item_defaults(row.item_code, company, row.item_group, row.brand)
 	values = {}
 	if not row.product_cost_center and defaults.cost_center:
 		values["product_cost_center"] = defaults.cost_center
@@ -121,35 +123,58 @@ def _missing_defaults(row, company):
 	return values
 
 
-@frappe.whitelist()
-def fill_missing_line_defaults(company=None, fiscal_year=None, budget_month=None):
-	"""Fill empty cost centers and income accounts on budget lines from the item, then its group.
+def _missing_item_data(row):
+	missing = [field for field in ITEM_SNAPSHOT if not row.get(field)]
+	if not missing:
+		return {}
+	item = frappe.db.get_value("Item", row.item_code, list(ITEM_SNAPSHOT.values()), as_dict=True) or {}
+	return {field: item[ITEM_SNAPSHOT[field]] for field in missing if item.get(ITEM_SNAPSHOT[field])}
 
-	Run it after the accounts team completes the item and item group defaults. Lines that already
-	hold a value keep it, and a line with nothing to resolve stays empty.
+
+@frappe.whitelist()
+def fill_missing_line_defaults(company=None, fiscal_year=None, budget_month=None, drafts_only=1):
+	"""Fill what budget lines miss from the item: name, group, brand, unit, cost center and income account.
+
+	The cost center and the account come from the item, its group, then its brand. Lines that already
+	hold a value keep it, and a value nobody has set yet stays empty. Approved budgets are left alone
+	unless drafts_only is off. A cost center filled on one changes the sales its month's approved cost
+	plan was made with, so those plans are returned in `revise_cost_plans`.
 	"""
 	frappe.only_for(("System Manager", "Accounts Manager", "Sales Manager"))
-	filters = {"budget_status": ["in", ("Draft", "Active")]}
+	filters = {"budget_status": "Draft" if cint(drafts_only) else ["in", ("Draft", "Active")]}
 	for key, value in (("company", company), ("fiscal_year", fiscal_year), ("budget_month", budget_month)):
 		if value:
 			filters[key] = value
-	result = frappe._dict(lines_checked=0, lines_filled=0, still_empty=0)
-	for budget in frappe.get_list(BUDGET, filters=filters, fields=["name", "company"], limit_page_length=0):
+	result = frappe._dict(lines_checked=0, lines_filled=0, still_empty=0, revise_cost_plans=[])
+	months = set()
+	budgets = frappe.get_list(
+		BUDGET, filters=filters, fields=["name", "company", "fiscal_year", "budget_month", "budget_status"], limit_page_length=0
+	)
+	for budget in budgets:
 		rows = frappe.get_all(
 			LINE,
 			filters={"parent": budget.name, "parenttype": BUDGET},
-			fields=["name", "item_code", "item_group", "product_cost_center", "income_account"],
+			fields=["name", "item_code", *ITEM_SNAPSHOT, "product_cost_center", "income_account"],
 		)
 		for row in rows:
-			if row.product_cost_center and row.income_account:
+			if all(row.get(field) for field in (*ITEM_SNAPSHOT, "product_cost_center", "income_account")):
 				continue
 			result.lines_checked += 1
-			values = _missing_defaults(row, budget.company)
+			values = _missing_item_data(row)
+			row.update(values)
+			defaults = _missing_defaults(row, budget.company)
+			row.update(defaults)
+			values.update(defaults)
 			if values:
 				frappe.db.set_value(LINE, row.name, values, update_modified=False)
 				result.lines_filled += 1
-			if not (row.product_cost_center or values.get("product_cost_center")) or not (
-				row.income_account or values.get("income_account")
-			):
+			if "product_cost_center" in values and budget.budget_status == "Active":
+				months.add((budget.company, budget.fiscal_year, budget.budget_month))
+			if not row.product_cost_center or not row.income_account:
 				result.still_empty += 1
+	for month in sorted(months):
+		same_month = dict(zip(("company", "fiscal_year", "budget_month"), month, strict=True))
+		result.revise_cost_plans += frappe.get_all(
+			"Item Cost Plan", filters={**same_month, "docstatus": 1, "plan_status": "Active"}, pluck="name"
+		)
 	return result

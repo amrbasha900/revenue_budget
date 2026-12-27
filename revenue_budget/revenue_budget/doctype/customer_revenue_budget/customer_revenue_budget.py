@@ -169,7 +169,7 @@ class CustomerRevenueBudget(Document):
 		if not item:
 			frappe.throw(_("Item not found: {0}").format(row.item_code))
 		row.item_name, row.item_group, row.brand, row.uom = item.item_name, item.item_group, item.brand, item.stock_uom
-		defaults = item_defaults(row.item_code, self.company, item.item_group)
+		defaults = item_defaults(row.item_code, self.company, item.item_group, item.brand)
 		row.product_cost_center, row.income_account = defaults.cost_center, defaults.income_account
 
 	def validate_sales_row_ids(self):

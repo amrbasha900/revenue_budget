@@ -46,9 +46,9 @@ Open Report,افتح التقرير
 "Planned sales, cost of goods sold by component, selling cost and profit before admin, by item and customer.",المبيعات المخططة وتكلفة المباع بمكوناتها ومصروفات البيع والربح قبل الإدارة، حسب الصنف والعميل.
 Fill Missing Accounts and Cost Centers,ملء الحسابات ومراكز التكلفة الناقصة
 Fill Now,املأ الآن
-"After defaults are set on items or item groups, fill the empty income account and cost center on a month's budget lines. Existing values are kept.",بعد ضبط الافتراضات على الأصناف أو مجموعاتها، املأ حساب الإيراد ومركز التكلفة الفارغين على سطور موازنات الشهر. القيم الموجودة لا تتغير.
+"After defaults are set on items, item groups or brands, fill the empty item data, income account and cost center on a month's budget lines. Existing values are kept.",بعد ضبط الافتراضات على الأصناف أو مجموعاتها أو العلامات التجارية، املأ بيانات الصنف وحساب الإيراد ومركز التكلفة الفارغة على سطور موازنات الشهر. القيم الموجودة لا تتغير.
 Leave empty for the whole year.,اتركه فارغًا للسنة كلها.
-{0} lines were filled. {1} lines still have no default on their item or item group.,تم ملء {0} سطر. ما زال {1} سطر بلا افتراض على الصنف أو مجموعته.
+"{0} lines were filled. {1} lines still have no default on their item, item group or brand.",تم ملء {0} سطر. ما زال {1} سطر بلا افتراض على الصنف أو مجموعته أو علامته التجارية.
 The month is ready for finance.,الشهر جاهز للمالية.
 The month is not ready yet.,الشهر غير جاهز بعد.
 Not available,غير متاح
@@ -259,3 +259,6 @@ Row {0}: company {1} is already in the table.,الصف {0}: الشركة {1} م�
 Row {0}: {1} is not an enabled buying price list.,الصف {0}: {1} ليست قائمة أسعار شراء مفعّلة.
 Row {0}: the raw materials group and the packing group must be different.,الصف {0}: مجموعة الخامات ومجموعة التعبئة لازم تكونا مختلفتين.
 "Materials outside the raw materials and packing groups of {0}, counted as raw materials: {1}",مواد خارج مجموعتي الخامات والتعبئة للشركة {0} وحُسبت خامات: {1}
+Drafts Only,المسودات فقط
+Clear it to fill approved budgets too. The approved cost plan of a month may then need a new revision.,أزل العلامة لملء الموازنات المعتمدة أيضًا. قد تحتاج خطة التكلفة المعتمدة للشهر بعدها إلى مراجعة جديدة.
+"A cost center was filled on approved budgets, so these cost plans need a new revision: {0}",تم ملء مركز التكلفة في موازنات معتمدة، لذلك تحتاج خطط التكلفة هذه إلى مراجعة جديدة: {0}
