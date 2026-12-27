@@ -1,0 +1,55 @@
+{
+ "actions": [],
+ "creation": "2026-12-27 21:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "material_price_list",
+  "raw_material_item_group",
+  "packing_item_group"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "material_price_list",
+   "fieldtype": "Link",
+   "label": "Material Price List",
+   "options": "Price List",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "raw_material_item_group",
+   "fieldtype": "Link",
+   "label": "Raw Materials Item Group",
+   "options": "Item Group",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "packing_item_group",
+   "fieldtype": "Link",
+   "label": "Packing Materials Item Group",
+   "options": "Item Group",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-27 21:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Company Setting",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

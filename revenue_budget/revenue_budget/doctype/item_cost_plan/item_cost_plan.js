@@ -1,4 +1,8 @@
 frappe.ui.form.on("Item Cost Plan", {
+	company(frm) {
+		// Left empty, the first save fills it from the settings of the new company.
+		if (frm.is_new()) frm.set_value("material_price_list", "");
+	},
 	refresh(frm) {
 		const base = "revenue_budget.revenue_budget.doctype.item_cost_plan.item_cost_plan.";
 		frm.add_custom_button(__("Download Template"), () => window.open(`/api/method/${base}download_template`));
