@@ -5,6 +5,10 @@ from frappe.model.document import Document
 
 class RevenueBudgetSettings(Document):
 	def validate(self):
+		self.check_companies()
+		self.check_content_fields()
+
+	def check_companies(self):
 		seen = set()
 		for row in self.companies:
 			if row.company in seen:
@@ -18,3 +22,9 @@ class RevenueBudgetSettings(Document):
 					)
 			if row.raw_material_item_group and row.raw_material_item_group == row.packing_item_group:
 				frappe.throw(_("Row {0}: the raw materials group and the packing group must be different.").format(row.idx))
+
+	def check_content_fields(self):
+		meta = frappe.get_meta("Item")
+		for key in ("item_content_field", "content_description_field"):
+			if self.get(key) and not meta.has_field(self.get(key)):
+				frappe.throw(_("{0}: Item has no field named {1}.").format(_(self.meta.get_label(key)), frappe.bold(self.get(key))))

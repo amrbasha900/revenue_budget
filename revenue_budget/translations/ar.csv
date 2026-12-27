@@ -171,6 +171,84 @@ Net After Line Discount (Base),الصافي بعد خصم السطر (عملة �
 Returns and Agreement Discount (Base),المرتجعات وخصم الاتفاق (عملة الشركة)
 Final Net Revenue (Base),الصافي النهائي (عملة الشركة)
 Company Currency,عملة الشركة
+Direct Material Margin,هامش الخامات المباشرة
+Direct Material Cost,تكلفة الخامات المباشرة
+Product Margin,هامش المنتج
+Product Margin %,نسبة هامش المنتج
+Sales,المبيعات
+Sales Basis,أساس المبيعات
+After Line Discount,بعد خصم السطر
+Before Discounts,قبل الخصومات
+Discounts and Returns,الخصومات والمرتجعات
+Quantity,الكمية
+Total Content,إجمالي المحتوى
+Total Content: {0},إجمالي المحتوى: {0}
+Content Unit,وحدة المحتوى
+Unspecified,غير محدد
+Material Cost % of Sales,نسبة الخامات من المبيعات
+Sales Without Material Cost,مبيعات بلا تكلفة خامات
+Material Unit Price,سعر وحدة الخامة
+Share of Material Cost %,النصيب من تكلفة الخامات
+Material Cost per Unit,تكلفة خامات الوحدة
+Sales per Content Unit,المبيعات لكل وحدة محتوى
+Material Cost per Content Unit,تكلفة الخامات لكل وحدة محتوى
+Margin per Content Unit,الهامش لكل وحدة محتوى
+Item / Customer,الصنف / العميل
+Name,الاسم
+Total,الإجمالي
+Unassigned,غير محدد
+Stock UOM,وحدة المخزون
+Sales With Known Material Cost,مبيعات معلومة تكلفة الخامات
+From Month,من شهر
+To Month,إلى شهر
+From Month must not come after To Month in the fiscal year.,لا يمكن أن يأتي «من شهر» بعد «إلى شهر» في السنة المالية.
+View,العرض
+Item,الصنف
+Customer,العميل
+Customer > Item,العميل ثم أصنافه
+Item > Customer,الصنف ثم عملاؤه
+Item Group > Item,مجموعة الأصناف ثم الأصناف
+Customer Category > Customer,تصنيف العميل ثم العملاء
+Customer Category > Item,تصنيف العميل ثم الأصناف
+Sort By,الترتيب حسب
+Monthly Columns,أعمدة الشهور
+All,الكل
+Uses Raw Material,يستخدم الخامة
+Show BOM Tree,إظهار شجرة الـ BOM
+Top Items by Product Margin,أعلى الأصناف بقيمة الهامش
+Top Items by Product Margin %,أعلى الأصناف بنسبة الهامش
+Lowest Items by Product Margin %,أقل الأصناف بنسبة الهامش
+Top Customers by Product Margin,أعلى العملاء بقيمة الهامش
+Materials With the Highest Cost,أعلى الخامات تكلفة
+Items Sold Below Their Material Cost,أصناف تُباع بأقل من تكلفة خاماتها
+Items Without a Material Cost,أصناف بلا تكلفة خامات
+Loading cards…,جارٍ تحميل الكروت…
+The cards could not be loaded.,تعذر تحميل الكروت.
+"Product Margin is sales less raw and packing materials only. Labour, energy, depreciation and selling cost are not in it.",هامش المنتج هو المبيعات ناقص الخامات ومواد التعبئة فقط. لا يشمل العمالة والطاقة والإهلاك ومصاريف البيع.
+Choose a view that includes items to open their BOM.,اختر عرضًا يحتوي على الأصناف لفتح شجرة الـ BOM.
+Items with no accessible active default BOM ({0}). Their margin is blank: {1},أصناف بلا BOM افتراضي نشط متاح ({0}). هامشها فارغ: {1}
+Materials with no price ({0}). The margin of the items that use them is blank: {1},خامات بلا سعر ({0}). هامش الأصناف التي تستخدمها فارغ: {1}
+Materials priced at zero ({0}). The cost of the items that use them may be too low: {1},خامات سعرها صفر ({0}). تكلفة الأصناف التي تستخدمها قد تكون أقل من الحقيقي: {1}
+"Too many report rows. Choose fewer items or customers, or hide the BOM.",صفوف التقرير كثيرة جدًا. اختر أصنافًا أو عملاء أقل، أو أخفِ شجرة الـ BOM.
+Item Content,محتوى الصنف
+Item Content Field,حقل محتوى الصنف
+Content Unit Field,حقل وحدة المحتوى
+"Fieldname on Item that holds the content of one unit, such as 12 for a box of 12 filters. Leave empty to use the Item field labelled Item Content.",اسم الحقل في بطاقة الصنف الذي يحمل محتوى الوحدة، مثل 12 لعلبة 12 فلتر. اتركه فارغًا لاستخدام الحقل المسمى Item Content.
+"Fieldname on Item that holds the content unit, such as Filter or Kg. Leave empty to use the Item field labelled Content Description.",اسم الحقل في بطاقة الصنف الذي يحمل وحدة المحتوى، مثل Filter أو Kg. اتركه فارغًا لاستخدام الحقل المسمى Content Description.
+{0}: Item has no field named {1}.,{0}: لا يوجد في الصنف حقل باسم {1}.
+"Planned sales against raw and packing material cost, by item and customer, with the BOM behind each cost and the best and worst items.",المبيعات المخططة مقابل تكلفة الخامات ومواد التعبئة، بالصنف والعميل، مع شجرة الـ BOM وأعلى الأصناف وأقلها ربحية.
+January,يناير
+February,فبراير
+March,مارس
+April,أبريل
+May,مايو
+June,يونيو
+July,يوليو
+August,أغسطس
+September,سبتمبر
+October,أكتوبر
+November,نوفمبر
+December,ديسمبر
 Materials by Company,الخامات لكل شركة
 Company Settings,إعدادات الشركات
 "One row per company. An empty cell, or a company with no row, uses the default below.",صف لكل شركة. الخانة الفارغة أو الشركة التي ليس لها صف تأخذ القيمة الافتراضية بالأسفل.
