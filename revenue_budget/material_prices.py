@@ -4,11 +4,11 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from revenue_budget.budget_utils import get_settings
+from revenue_budget.budget_utils import company_settings
 
 
-def default_price_list():
-	return get_settings().material_price_list
+def default_price_list(company):
+	return company_settings(company).material_price_list
 
 
 def price_list_rates(price_list, item_codes, on_date, currency):
