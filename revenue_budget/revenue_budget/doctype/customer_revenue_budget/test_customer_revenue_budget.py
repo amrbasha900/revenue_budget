@@ -2,7 +2,15 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.budget_utils import allocate, period_dates
-from revenue_budget.tests.utils import item_default, make_budget, make_change, setup_master_data
+from revenue_budget.tests.utils import (
+	ensure_account,
+	ensure_cost_center,
+	item_default,
+	make_brand,
+	make_budget,
+	make_change,
+	setup_master_data,
+)
 
 
 class TestCustomerRevenueBudget(FrappeTestCase):
@@ -158,6 +166,84 @@ class TestCustomerRevenueBudget(FrappeTestCase):
 		budget = make_budget(self.data, submit=False, items=[dict(item_code="RB-ITEM-C", planned_qty=1, planned_rate=10)])
 		self.assertEqual(budget.items[0].product_cost_center, cost_center)
 		self.assertEqual(budget.items[0].income_account, account)
+
+	def defaults_of(self, company, number):
+		"""A selling cost center and an income account of their own for one source of defaults."""
+		return {
+			"selling_cost_center": ensure_cost_center(company, number, f"RB Center {number}"),
+			"income_account": ensure_account(company, f"RB Income {number}", "Income"),
+		}
+
+	def resolved(self, item_code="RB-ITEM-C", **head):
+		budget = make_budget(self.data, submit=False, items=[dict(item_code=item_code, planned_qty=1, planned_rate=10)], **head)
+		return {"selling_cost_center": budget.items[0].product_cost_center, "income_account": budget.items[0].income_account}
+
+	def test_brand_defaults_are_used_when_item_and_group_have_none(self):
+		of_brand = self.defaults_of(self.data.company, "8003")
+		make_brand("RB Brand", ["RB-ITEM-C"], {self.data.company: of_brand})
+		self.assertEqual(self.resolved(), of_brand)
+
+	def test_item_then_item_group_win_over_the_brand(self):
+		company = self.data.company
+		of_item, of_group, of_brand = (self.defaults_of(company, number) for number in ("8001", "8002", "8003"))
+		make_brand("RB Brand", ["RB-ITEM-C"], {company: of_brand})
+		group = frappe.get_doc("Item Group", frappe.db.get_value("Item", "RB-ITEM-C", "item_group"))
+		group.append("item_group_defaults", item_default(company, **of_group))
+		group.save(ignore_permissions=True)
+		self.assertEqual(self.resolved(), of_group)
+		item = frappe.get_doc("Item", "RB-ITEM-C")
+		item.append("item_defaults", item_default(company, **of_item))
+		item.save(ignore_permissions=True)
+		self.assertEqual(self.resolved(customer=self.data.safa), of_item)
+
+	def test_account_from_the_item_and_cost_center_from_the_brand(self):
+		company = self.data.company
+		of_item, of_brand = self.defaults_of(company, "8001"), self.defaults_of(company, "8003")
+		make_brand("RB Brand", ["RB-ITEM-C"], {company: of_brand})
+		item = frappe.get_doc("Item", "RB-ITEM-C")
+		item.append("item_defaults", item_default(company, income_account=of_item["income_account"]))
+		item.save(ignore_permissions=True)
+		self.assertEqual(
+			self.resolved(),
+			{"selling_cost_center": of_brand["selling_cost_center"], "income_account": of_item["income_account"]},
+		)
+
+	def test_one_brand_with_different_defaults_for_two_companies(self):
+		first, second = self.data.company, self.data.company_b
+		of_first, of_second = self.defaults_of(first, "8003"), self.defaults_of(second, "8003")
+		make_brand("RB Brand", ["RB-ITEM-C"], {first: of_first, second: of_second})
+		self.assertNotEqual(of_first, of_second)
+		self.assertEqual(self.resolved(), of_first)
+		self.assertEqual(self.resolved(company=second, customer_category=self.data.category_b), of_second)
+
+	def test_brand_order_matches_the_sales_invoice(self):
+		"""ERPNext resolves the same values for an invoice line whose cost center comes from the brand."""
+		from erpnext.stock.get_item_details import get_item_details
+
+		company = self.data.company
+		of_brand = self.defaults_of(company, "8003")
+		make_brand("RB Brand", ["RB-ITEM-C"], {company: of_brand})
+		line = get_item_details(
+			{
+				"item_code": "RB-ITEM-C", "company": company, "customer": self.data.nile, "doctype": "Sales Invoice",
+				"currency": "EGP", "conversion_rate": 1, "plc_conversion_rate": 1, "price_list_currency": "EGP",
+				"transaction_date": "2027-01-15", "qty": 1, "ignore_pricing_rule": 1,
+			}
+		)
+		self.assertEqual(
+			self.resolved(), {"selling_cost_center": line.get("cost_center"), "income_account": line.get("income_account")}
+		)
+
+	def test_approved_budget_and_its_revision_ignore_a_later_brand_default(self):
+		of_old, of_new = self.defaults_of(self.data.company, "8003"), self.defaults_of(self.data.company, "8004")
+		brand = make_brand("RB Brand", ["RB-ITEM-C"], {self.data.company: of_old})
+		budget = make_budget(self.data, items=[dict(item_code="RB-ITEM-C", planned_qty=1, planned_rate=10)])
+		brand.brand_defaults[0].update(of_new)
+		brand.save(ignore_permissions=True)
+		request = make_change(budget, "Price Change", [dict(item_code="RB-ITEM-C", new_rate=12)])
+		for name in (budget.name, request.result_budget):
+			line = frappe.get_doc("Customer Revenue Budget", name).items[0]
+			self.assertEqual((line.product_cost_center, line.income_account), tuple(of_old.values()))
 
 	def test_submitted_budget_is_immutable(self):
 		budget = make_budget(self.data)

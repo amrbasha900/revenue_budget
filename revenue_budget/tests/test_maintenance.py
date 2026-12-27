@@ -2,7 +2,19 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.maintenance import backfill_budgets, fill_missing_line_defaults
-from revenue_budget.tests.utils import item_default, make_budget, make_change, setup_master_data
+from revenue_budget.patches import fill_missing_item_data
+from revenue_budget.tests.utils import (
+	ensure_account,
+	ensure_cost_center,
+	item_default,
+	make_brand,
+	make_budget,
+	make_change,
+	make_cost_plan,
+	make_sample_sales,
+	setup_cost_master_data,
+	setup_master_data,
+)
 
 NEW_HEAD = ("series", "sales_channel", "period_start", "period_end", "customer_group", "territory")
 NEW_LINE = ("sales_row_id", "discount_mode", "product_cost_center", "income_account")
@@ -105,7 +117,7 @@ class TestBackfill(FrappeTestCase):
 		item.append("item_defaults", item_default(company, income_account=accounts[1]))
 		item.save(ignore_permissions=True)
 
-		result = fill_missing_line_defaults(company=company)
+		result = fill_missing_line_defaults(company=company, drafts_only=0)
 		self.assertGreaterEqual(result.lines_filled, 2)
 		budget.reload()
 		by_item = {row.item_code: row for row in budget.items}
@@ -114,3 +126,56 @@ class TestBackfill(FrappeTestCase):
 		self.assertEqual(by_item["RB-ITEM-C"].product_cost_center, centers[0])
 		self.assertEqual(by_item["RB-ITEM-D"].income_account, accounts[0])
 		self.assertEqual(budget.docstatus, 1)
+
+	def test_fill_uses_the_brand_and_leaves_approved_budgets_alone_by_default(self):
+		company = self.data.company
+		items = [dict(item_code="RB-ITEM-C", planned_qty=5, planned_rate=10)]
+		approved = make_budget(self.data, items=items)
+		draft = make_budget(self.data, customer=self.data.safa, items=items, submit=False)
+		center = ensure_cost_center(company, "8003", "RB Center 8003")
+		account = ensure_account(company, "RB Income 8003", "Income")
+		make_brand("RB Brand", ["RB-ITEM-C"], {company: dict(selling_cost_center=center, income_account=account)})
+
+		def filled(budget):
+			budget.reload()
+			return budget.items[0].brand, budget.items[0].product_cost_center, budget.items[0].income_account
+
+		fill_missing_line_defaults(company=company)
+		self.assertEqual(filled(draft), ("RB Brand", center, account))
+		self.assertEqual(filled(approved), (None, None, None))
+		# The page sends the cleared checkbox as text.
+		fill_missing_line_defaults(company=company, drafts_only="0")
+		self.assertEqual(filled(approved), ("RB Brand", center, account))
+
+	def test_patch_refills_approved_budgets_and_keeps_existing_values(self):
+		company = self.data.company
+		budget = make_budget(self.data, items=[dict(item_code=code, planned_qty=5, planned_rate=10) for code in ("RB-ITEM-C", "RB-ITEM-D")])
+		center = ensure_cost_center(company, "8003", "RB Center 8003")
+		account = ensure_account(company, "RB Income 8003", "Income")
+		kept = ensure_account(company, "RB Income 8001", "Income")
+		make_brand("RB Brand", ["RB-ITEM-C", "RB-ITEM-D"], {company: dict(selling_cost_center=center, income_account=account)})
+		frappe.get_doc({"doctype": "Brand", "brand": "RB Old Brand"}).insert(ignore_permissions=True)
+		first, second = (row.name for row in budget.items)
+		frappe.db.set_value("Revenue Budget Item", first, {"item_name": None, "item_group": None, "uom": None})
+		frappe.db.set_value("Revenue Budget Item", second, {"brand": "RB Old Brand", "income_account": kept})
+		modified = frappe.db.get_value("Customer Revenue Budget", budget.name, "modified")
+
+		fill_missing_item_data.execute()
+		budget.reload()
+		one, two = budget.items
+		self.assertEqual((one.brand, one.product_cost_center, one.income_account), ("RB Brand", center, account))
+		self.assertEqual((one.item_name, one.uom), ("RB-ITEM-C", "Nos"))
+		self.assertEqual(one.item_group, frappe.db.get_value("Item", "RB-ITEM-C", "item_group"))
+		# Its own brand has no defaults, and neither the brand nor the account it holds is replaced.
+		self.assertEqual((two.brand, two.product_cost_center, two.income_account), ("RB Old Brand", None, kept))
+		self.assertEqual((budget.budget_status, budget.docstatus, budget.modified), ("Active", 1, modified))
+
+	def test_fill_names_the_cost_plans_whose_sales_changed(self):
+		data = setup_cost_master_data(self.data)
+		budgets = make_sample_sales(data)
+		plan = make_cost_plan(data)
+		line = budgets[0].items[0].name
+		frappe.db.set_value("Revenue Budget Item", line, "income_account", None)
+		self.assertEqual(fill_missing_line_defaults(company=data.company, drafts_only=0).revise_cost_plans, [])
+		frappe.db.set_value("Revenue Budget Item", line, "product_cost_center", None)
+		self.assertEqual(fill_missing_line_defaults(company=data.company, drafts_only=0).revise_cost_plans, [plan.name])

@@ -77,6 +77,18 @@ def ensure_item(code, item_group=None, must_be_whole=None):
 	return code
 
 
+def make_brand(name, item_codes, defaults):
+	"""A brand with one defaults row for each company, set on the items."""
+	brand = frappe.get_doc(
+		{"doctype": "Brand", "brand": name, "brand_defaults": [item_default(company, **values) for company, values in defaults.items()]}
+	).insert(ignore_permissions=True)
+	for code in item_codes:
+		item = frappe.get_doc("Item", code)
+		item.brand = brand.name
+		item.save(ignore_permissions=True)
+	return brand
+
+
 def ensure_price_list(name, currency="EGP", buying=1):
 	if not frappe.db.exists("Price List", name):
 		frappe.get_doc(

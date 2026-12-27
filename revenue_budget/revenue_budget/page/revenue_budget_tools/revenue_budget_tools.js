@@ -43,7 +43,7 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 		{
 			icon: "tool",
 			title: __("Fill Missing Accounts and Cost Centers"),
-			text: __("After defaults are set on items or item groups, fill the empty income account and cost center on a month's budget lines. Existing values are kept."),
+			text: __("After defaults are set on items, item groups or brands, fill the empty item data, income account and cost center on a month's budget lines. Existing values are kept."),
 			action: __("Fill Now"),
 			run: fill_defaults,
 		},
@@ -112,13 +112,17 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 				{ fieldname: "company", label: __("Company"), fieldtype: "Link", options: "Company", reqd: 1, default: frappe.defaults.get_user_default("Company") },
 				{ fieldname: "fiscal_year", label: __("Fiscal Year"), fieldtype: "Link", options: "Fiscal Year", reqd: 1 },
 				{ fieldname: "budget_month", label: __("Budget Month"), fieldtype: "Select", options: ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], description: __("Leave empty for the whole year.") },
+				{ fieldname: "drafts_only", label: __("Drafts Only"), fieldtype: "Check", default: 1, description: __("Clear it to fill approved budgets too. The approved cost plan of a month may then need a new revision.") },
 			],
 			primary_action_label: __("Fill Now"),
 			primary_action(values) {
 				frappe.call({ method: "revenue_budget.maintenance.fill_missing_line_defaults", args: values, freeze: true }).then((r) => {
 					dialog.hide();
 					const out = r.message || {};
-					frappe.msgprint(__("{0} lines were filled. {1} lines still have no default on their item or item group.", [out.lines_filled || 0, out.still_empty || 0]));
+					const lines = [__("{0} lines were filled. {1} lines still have no default on their item, item group or brand.", [out.lines_filled || 0, out.still_empty || 0])];
+					const plans = out.revise_cost_plans || [];
+					if (plans.length) lines.push(__("A cost center was filled on approved budgets, so these cost plans need a new revision: {0}", [plans.map((name) => frappe.utils.get_form_link("Item Cost Plan", name, true)).join(", ")]));
+					frappe.msgprint(lines.join("<br><br>"));
 				});
 			},
 		});
