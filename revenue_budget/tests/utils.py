@@ -122,6 +122,10 @@ def ensure_user(email, roles):
 		).insert(ignore_permissions=True)
 	else:
 		user = frappe.get_doc("User", email)
+	# The users are shared and committed, so a role another test class added must not leak into this one.
+	extra = [row.role for row in user.roles if row.role not in roles]
+	if extra:
+		user.remove_roles(*extra)
 	user.add_roles(*roles)
 	return email
 
