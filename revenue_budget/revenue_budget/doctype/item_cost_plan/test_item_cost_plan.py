@@ -243,3 +243,38 @@ class TestItemCostPlan(FrappeTestCase):
 		self.assertIsNone(plan.material_price_list)
 		self.assertIn("Choose a material price list", plan.items[0].exception)
 
+	def test_each_company_uses_its_own_price_list_and_groups(self):
+		"""Two companies make the same item: each prices and classifies its materials from its own row."""
+		first = self.priced_plan({"RB-MAT-X": 5, "RB-MAT-Y": 1.5})
+		ensure_price_list("RB Materials B")
+		set_price("RB Materials B", "RB-MAT-X", 7)
+		set_price("RB Materials B", "RB-MAT-Y", 2)
+		root = frappe.db.get_value("Item Group", {"parent_item_group": ["in", ["", None]]}, "name")
+		for group in ("RB Packing B", "RB Raw B"):
+			frappe.get_doc({"doctype": "Item Group", "item_group_name": group, "parent_item_group": root}).insert(ignore_permissions=True)
+		frappe.db.set_value("Item", "RB-MAT-X", "item_group", "RB Packing B")
+		settings = frappe.get_doc("Revenue Budget Settings")
+		settings.append("companies", {
+			"company": self.data.company_b, "material_price_list": "RB Materials B",
+			"raw_material_item_group": "RB Raw B", "packing_item_group": "RB Packing B",
+		})
+		settings.save()
+
+		make_budget(self.data, company=self.data.company_b, customer_category=self.data.category_b,
+			items=[dict(item_code="RB-ITEM-E", planned_qty=100, planned_rate=40)])
+		plan = frappe.new_doc("Item Cost Plan")
+		plan.update({"company": self.data.company_b, "fiscal_year": self.data.fiscal_year, "budget_month": "January"})
+		frappe.clear_messages()
+		plan.insert()
+		self.assertEqual(plan.material_price_list, "RB Materials B")
+		# RB-MAT-X (2 at 7) is packing in company B; RB-MAT-Y (1 at 2) is in neither group, so it stays raw with a warning.
+		self.assertEqual((plan.items[0].raw_unit_cost, plan.items[0].pack_unit_cost), (2, 14))
+		warnings = [text for text in map(str, frappe.get_message_log()) if "outside the raw materials" in text]
+		self.assertEqual(len(warnings), 1)
+		self.assertIn("RB-MAT-Y", warnings[0])
+		self.assertNotIn("RB-MAT-X", warnings[0])
+
+		# Company A has no row, so it keeps the general defaults.
+		first.save()
+		self.assertEqual(first.material_price_list, "RB Budget Materials")
+		self.assertEqual((first.items[0].raw_unit_cost, first.items[0].pack_unit_cost), (10, 1.5))

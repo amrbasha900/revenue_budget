@@ -131,7 +131,7 @@ def bom_unit_costs(item_code, packing_groups, prices=None):
 		else:
 			raw += amount
 	return frappe._dict(
-		bom=materials.bom, unpriced=sorted(set(unpriced)),
+		bom=materials.bom, materials={row.item_code: row.item_group for row in materials.rows}, unpriced=sorted(set(unpriced)),
 		raw_unit_cost=raw / materials.quantity, pack_unit_cost=pack / materials.quantity,
 	)
 

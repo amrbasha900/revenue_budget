@@ -159,7 +159,7 @@
    "fieldtype": "Link",
    "label": "Material Price List",
    "options": "Price List",
-   "description": "Starts from Revenue Budget Settings. Items whose material cost source is Price List are priced from it."
+   "description": "Starts from the company's row in Revenue Budget Settings. Items whose material cost source is Price List are priced from it."
   },
   {
    "fieldname": "price_date",
@@ -332,7 +332,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 17:10:00.000000",
+ "modified": "2026-12-27 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan",

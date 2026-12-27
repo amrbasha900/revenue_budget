@@ -42,11 +42,12 @@ def report_filters(filters):
     return result
 
 
-def planned_prices(lines, on_date, currency):
-    """Rates of the terminal materials from the settings price list, shaped like the stock rates."""
-    price_list = default_price_list()
+def planned_prices(lines, company, on_date, currency):
+    """Rates of the terminal materials from the company's price list in the settings, shaped like the stock rates."""
+    price_list = default_price_list(company)
     if not price_list:
-        frappe.throw(_("Set the Material Price List in Revenue Budget Settings to use the Price List cost source."))
+        frappe.throw(_("Set the Material Price List of company {0} in Revenue Budget Settings to use the Price List cost source.")
+                     .format(escape(company)))
     codes = {line["item_code"] for line in lines if not line["bom_no"]}
     return {code: {"rate": rate} for code, rate in price_list_rates(price_list, codes, on_date, currency).items()}
 
@@ -161,7 +162,7 @@ def execute(filters=None):
     try:
         rates = stock
         if list_cost:
-            rates = planned_prices(lines, start, currency) if need_cost else {}
+            rates = planned_prices(lines, filters.company, start, currency) if need_cost else {}
         recipes, unpriced = compile_recipes(boms, items, filters.raw_material, raw_groups, rates,
                                             stock_cost or list_cost, need_cost, full_cost=filters.show_monthly_share)
         month_costs = monthly_material_costs(month_rows, roots, recipes) if filters.show_monthly_share else None

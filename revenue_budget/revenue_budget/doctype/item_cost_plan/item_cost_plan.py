@@ -8,7 +8,7 @@ from frappe.utils import add_days, cint, cstr, flt, now_datetime
 from frappe.utils.nestedset import get_descendants_of
 
 from revenue_budget import cost_file, costing, material_prices
-from revenue_budget.budget_utils import company_abbr, currency_precision, get_settings, money, period_dates
+from revenue_budget.budget_utils import company_abbr, company_settings, currency_precision, get_settings, money, period_dates
 from revenue_budget.plan_data import approved_sales, sales_fingerprint
 
 DOCTYPE = "Item Cost Plan"
@@ -16,6 +16,18 @@ ITEM_INPUTS = (
 	"item_code", "material_source", "raw_unit_cost", "pack_unit_cost", "opening_qty", "opening_value",
 	"target_closing_qty", "production_qty", "cogs", "closing_value", "components",
 )
+
+
+def material_groups(company):
+	"""The raw and packing item groups of the company, each with its subgroups. The inner one wins when nested."""
+	settings = company_settings(company)
+	raw, packing = (
+		{group, *get_descendants_of("Item Group", group)} if group else set()
+		for group in (settings.raw_material_item_group, settings.packing_item_group)
+	)
+	if settings.raw_material_item_group in packing:
+		packing -= raw
+	return raw, packing
 
 
 class ItemCostPlan(Document):
@@ -49,7 +61,7 @@ class ItemCostPlan(Document):
 		if self.supersedes and not (self.revision_reason or "").strip():
 			frappe.throw(_("A revision needs a reason."))
 		if self.is_new() and not self.material_price_list:
-			self.material_price_list = material_prices.default_price_list()
+			self.material_price_list = material_prices.default_price_list(self.company)
 		self.recalculate()
 
 	# ---- calculation
@@ -112,10 +124,8 @@ class ItemCostPlan(Document):
 		for item_code in sorted({*sold, *conversion, *opening} - set(rows)):
 			source = "Price List" if self.material_price_list else "Manual"
 			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": source})
-		settings = get_settings()
-		packing = set()
-		if settings.packing_item_group:
-			packing = {settings.packing_item_group, *get_descendants_of("Item Group", settings.packing_item_group)}
+		raw_groups, packing = material_groups(self.company)
+		ungrouped = set()
 		prices = self.material_prices()
 		for row in self.items:
 			row.stock_uom = frappe.get_cached_value("Item", row.item_code, "stock_uom")
@@ -146,6 +156,8 @@ class ItemCostPlan(Document):
 						problem = _("No price in {0} on {1} for: {2}").format(
 							self.material_price_list, frappe.format(self.price_date, {"fieldtype": "Date"}), ", ".join(found.unpriced)
 						)
+				if found and raw_groups:
+					ungrouped.update(code for code, group in found.materials.items() if group not in raw_groups | packing)
 				# A partly priced item would look cheaper than it is, so it shows no material cost at all.
 				usable = found and not problem
 				row.bom = found.bom if found else None
@@ -156,6 +168,11 @@ class ItemCostPlan(Document):
 			costing.cost_item(row, conversion.get(row.item_code, {}), sold.get(row.item_code, 0), components, precision)
 			if problem:
 				row.exception = "\n".join(filter(None, [row.exception, problem]))
+		if ungrouped:
+			frappe.msgprint(
+				_("Materials outside the raw materials and packing groups of {0}, counted as raw materials: {1}")
+				.format(self.company, ", ".join(sorted(ungrouped))), indicator="orange", alert=True,
+			)
 
 	def material_prices(self):
 		"""Prices of every material used by the items priced from the plan's price list."""

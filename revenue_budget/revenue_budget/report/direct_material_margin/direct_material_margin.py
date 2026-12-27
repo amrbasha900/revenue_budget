@@ -106,7 +106,7 @@ def load(filters):
 	rates = {}
 	if filters.rate_source == "Price List":
 		start = frappe.get_cached_value("Fiscal Year", filters.fiscal_year, "year_start_date")
-		rates = planned_prices(parts, start, currency)
+		rates = planned_prices(parts, filters.company, start, currency)
 	elif not from_bom:
 		rates = load_stock(filters.company, {line["item_code"] for line in parts if not line["bom_no"]})
 	try:
@@ -155,29 +155,29 @@ def _reachable(recipes, roots):
 def get_columns(data, has_uncosted):
 	filters = data.filters
 
-	def column(fieldname, label, width=150, fieldtype="Currency", **more):
+	def column(fieldname, label, width=190, fieldtype="Currency", **more):
 		result = dict(fieldname=fieldname, label=label, fieldtype=fieldtype, width=width, **more)
 		if fieldtype == "Currency":
 			result["options"] = "currency"
 		return result
 
 	columns = [
-		column("label", _("Item / Customer"), 240, "Data"), column("name", _("Name"), 220, "Data"),
+		column("label", _("Item / Customer"), 190, "Data"), column("name", _("Name"), 190, "Data"),
 		column("qty", _("Net Quantity") if SALES_BASES[filters.sales_basis][1] else _("Quantity"), 130, "Float"),
-		column("uom", _("Stock UOM"), 85, "Data"),
-		column("content", _("Total Content"), 135, "Float"), column("content_unit", _("Content Unit"), 95, "Data"),
+		column("uom", _("Stock UOM"), 70, "Data"),
+		column("content", _("Total Content"), 135, "Float"), column("content_unit", _("Content Unit"), 80, "Data"),
 	]
-	if filters.sales_basis != "Before Discounts":
-		columns += [column("gross_sales", _("Gross Sales")), column("deductions", _("Discounts and Returns"), 150)]
 	columns += [
 		column("sales", _(filters.sales_basis)),
-		column("cost", _("Direct Material Cost"), 150),
+		column("cost", _("Direct Material Cost")),
 		column("margin", _("Product Margin")),
 		column("margin_percent", _("Product Margin %"), 120, "Percent"),
 		column("cost_percent", _("Material Cost % of Sales"), 150, "Percent"),
 	]
 	if has_uncosted:
-		columns.append(column("uncosted_sales", _("Sales Without Material Cost"), 170))
+		columns.append(column("uncosted_sales", _("Sales Without Material Cost")))
+	if filters.sales_basis != "Before Discounts":
+		columns += [column("gross_sales", _("Gross Sales")), column("deductions", _("Discounts and Returns"))]
 	if filters.show_bom and "item" in VIEWS[filters.view]:
 		columns += [
 			column("material_rate", _("Material Unit Price"), 135, precision=4),

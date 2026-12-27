@@ -89,7 +89,7 @@ class TestMaterialRequirements(unittest.TestCase):
             asked.update(price_list=price_list, codes=set(codes), on_date=on_date, currency=currency)
             return {"X": 4}
 
-        with patch.object(report, "default_price_list", lambda: "Budget 2027"), patch.object(report, "price_list_rates", rates):
+        with patch.object(report, "default_price_list", {"Test": "Budget 2027"}.get), patch.object(report, "price_list_rates", rates):
             columns, rows, warning = self.run_report(view="Raw Material", rate_source="Price List")
         self.assertEqual(asked, dict(price_list="Budget 2027", codes={"X", "Y"}, on_date="2026-07-01", currency="EGP"))
         by_item = {row["item_code"]: row for row in rows}
@@ -98,7 +98,7 @@ class TestMaterialRequirements(unittest.TestCase):
         self.assertIn("Y", warning)
         self.assertEqual(next(c["label"] for c in columns if c["fieldname"] == "valuation_rate"), "Unit Price")
         self.stock.assert_not_called()
-        with patch.object(report, "default_price_list", lambda: None):
+        with patch.object(report, "default_price_list", lambda company: None):
             with self.assertRaisesRegex(ValueError, "Material Price List"):
                 self.run_report(rate_source="Price List")
 

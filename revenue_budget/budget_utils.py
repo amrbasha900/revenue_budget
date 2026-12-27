@@ -47,6 +47,16 @@ def get_settings():
 	return frappe.get_cached_doc("Revenue Budget Settings")
 
 
+COMPANY_SETTINGS = ("material_price_list", "raw_material_item_group", "packing_item_group")
+
+
+def company_settings(company):
+	"""The material settings of one company. A value its row leaves empty comes from the general defaults."""
+	settings = get_settings()
+	own = next((row for row in settings.get("companies") or [] if row.company == company), None)
+	return frappe._dict({key: (own and own.get(key)) or settings.get(key) for key in COMPANY_SETTINGS})
+
+
 def channel_of(is_export):
 	return "Export" if cint(is_export) else "Local"
 

@@ -6,9 +6,13 @@
  "field_order": [
   "bulk_section",
   "whole_unit_quantities",
-  "packing_item_group",
-  "material_price_list",
   "allow_cost_plan_self_approval",
+  "companies_section",
+  "companies",
+  "defaults_section",
+  "material_price_list",
+  "raw_material_item_group",
+  "packing_item_group",
   "content_section",
   "item_content_field",
   "content_description_field"
@@ -27,11 +31,27 @@
    "description": "Applies to items whose stock UOM must be a whole number."
   },
   {
-   "fieldname": "packing_item_group",
-   "fieldtype": "Link",
-   "label": "Packing Materials Item Group",
-   "options": "Item Group",
-   "description": "BOM materials under this group count as packing; the rest count as raw materials."
+   "fieldname": "allow_cost_plan_self_approval",
+   "fieldtype": "Check",
+   "label": "Allow the Preparer to Approve the Cost Plan",
+   "default": "0"
+  },
+  {
+   "fieldname": "companies_section",
+   "fieldtype": "Section Break",
+   "label": "Materials by Company"
+  },
+  {
+   "fieldname": "companies",
+   "fieldtype": "Table",
+   "label": "Company Settings",
+   "options": "Revenue Budget Company Setting",
+   "description": "One row per company. An empty cell, or a company with no row, uses the default below."
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Defaults for Other Companies"
   },
   {
    "fieldname": "material_price_list",
@@ -41,10 +61,18 @@
    "description": "Buying price list for planned material prices. New cost plans start with it, and the Material Requirements report prices from it when its cost source is Price List."
   },
   {
-   "fieldname": "allow_cost_plan_self_approval",
-   "fieldtype": "Check",
-   "label": "Allow the Preparer to Approve the Cost Plan",
-   "default": "0"
+   "fieldname": "raw_material_item_group",
+   "fieldtype": "Link",
+   "label": "Raw Materials Item Group",
+   "options": "Item Group",
+   "description": "The cost plan warns about BOM materials outside this group and the packing group. They still count as raw materials."
+  },
+  {
+   "fieldname": "packing_item_group",
+   "fieldtype": "Link",
+   "label": "Packing Materials Item Group",
+   "options": "Item Group",
+   "description": "BOM materials under this group count as packing; the rest count as raw materials."
   },
   {
    "fieldname": "content_section",
@@ -65,7 +93,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-27 21:30:00.000000",
+ "modified": "2026-12-27 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Settings",

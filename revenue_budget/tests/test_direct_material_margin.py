@@ -10,10 +10,12 @@ from revenue_budget.tests.utils import (
 	ensure_item,
 	ensure_price_list,
 	ensure_user,
-	make_bom as make_priced_bom,
 	make_budget,
 	set_price,
 	setup_master_data,
+)
+from revenue_budget.tests.utils import (
+	make_bom as make_priced_bom,
 )
 
 PRICES = "RB Margin Prices"
@@ -106,6 +108,16 @@ class TestDirectMaterialMargin(FrappeTestCase):
 		_columns, rows, _message = requirements.execute(filters)
 		self.assertAlmostEqual(rows[0]["total_value"], self.run_report(sales_basis="Before Discounts").rows[0]["cost"], places=4)
 
+	def test_prices_come_from_the_list_of_the_selected_company(self):
+		ensure_price_list("RB Margin Prices Own")
+		for code, rate in RATES.items():
+			set_price("RB Margin Prices Own", code, rate * 2)
+		settings = frappe.get_doc("Revenue Budget Settings")
+		settings.set("companies", [{"company": self.data.company, "material_price_list": "RB Margin Prices Own"}])
+		settings.save()
+		self.anise()
+		self.assertFigures(self.run_report().rows[0], cost=9800, margin=7300)
+
 	def test_bom_tree_opens_every_level_and_adds_up(self):
 		self.anise()
 		rows = self.run_report(show_bom=1, monthly=["Quantity", "Direct Material Cost"]).rows
@@ -154,7 +166,10 @@ class TestDirectMaterialMargin(FrappeTestCase):
 		self.anise()
 		self.anise(month="March")
 		make_budget(self.data, customer=self.data.safa, is_export=1, items=[dict(item_code=MINT, planned_qty=10, planned_rate=100)])
-		labels = lambda **filters: [row["label"] for row in self.run_report(**filters).rows if row["row_type"] == "item"]
+
+		def labels(**filters):
+			return [row["label"] for row in self.run_report(**filters).rows if row["row_type"] == "item"]
+
 		self.assertEqual(labels(), [ANISE, MINT])
 		self.assertEqual(labels(channel="Export"), [MINT])
 		self.assertEqual(labels(channel="Local"), [ANISE])
