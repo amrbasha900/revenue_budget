@@ -34,6 +34,13 @@ frappe.pages["revenue-budget-tools"].on_page_load = function (wrapper) {
 			run: () => frappe.set_route("query-report", "Item Income Statement"),
 		},
 		{
+			icon: "chart",
+			title: __("Direct Material Margin"),
+			text: __("Planned sales against raw and packing material cost, by item and customer, with the BOM behind each cost and the best and worst items."),
+			action: __("Open Report"),
+			run: () => frappe.set_route("query-report", "Direct Material Margin"),
+		},
+		{
 			icon: "tool",
 			title: __("Fill Missing Accounts and Cost Centers"),
 			text: __("After defaults are set on items or item groups, fill the empty income account and cost center on a month's budget lines. Existing values are kept."),

@@ -8,7 +8,10 @@
   "whole_unit_quantities",
   "packing_item_group",
   "material_price_list",
-  "allow_cost_plan_self_approval"
+  "allow_cost_plan_self_approval",
+  "content_section",
+  "item_content_field",
+  "content_description_field"
  ],
  "fields": [
   {
@@ -42,10 +45,27 @@
    "fieldtype": "Check",
    "label": "Allow the Preparer to Approve the Cost Plan",
    "default": "0"
+  },
+  {
+   "fieldname": "content_section",
+   "fieldtype": "Section Break",
+   "label": "Item Content"
+  },
+  {
+   "fieldname": "item_content_field",
+   "fieldtype": "Data",
+   "label": "Item Content Field",
+   "description": "Fieldname on Item that holds the content of one unit, such as 12 for a box of 12 filters. Leave empty to use the Item field labelled Item Content."
+  },
+  {
+   "fieldname": "content_description_field",
+   "fieldtype": "Data",
+   "label": "Content Unit Field",
+   "description": "Fieldname on Item that holds the content unit, such as Filter or Kg. Leave empty to use the Item field labelled Content Description."
   }
  ],
  "links": [],
- "modified": "2026-12-26 17:10:00.000000",
+ "modified": "2026-12-27 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Settings",
