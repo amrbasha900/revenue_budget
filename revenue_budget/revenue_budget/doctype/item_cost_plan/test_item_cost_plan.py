@@ -98,6 +98,23 @@ class TestItemCostPlan(FrappeTestCase):
 		self.assertEqual((plan.file_hash, plan.fingerprint, len(plan.shares)), before)
 		self.assertEqual(sum(row.amount for row in plan.shares), 34000)
 
+	def test_share_without_a_quantity_basis_leaves_production_to_the_plan(self):
+		"""An empty basis stays empty: it must not turn into GOOD_OUTPUT with a quantity of zero."""
+		make_sample_sales(self.data)
+		shares = copy.deepcopy(SAMPLE_SHARES)
+		for row in shares[1:]:
+			if row[2] == "RB-ITEM-B" and row[5] == "GOOD_OUTPUT":
+				row[5] = row[6] = ""
+		plan = make_cost_plan(self.data, shares=shares, submit=False)
+		plan = frappe.get_doc("Item Cost Plan", plan.name)
+		self.assertEqual({row.quantity_basis or "" for row in plan.shares if row.item_code == "RB-ITEM-B" and not row.sales_row_id}, {""})
+		items = self.items(plan)
+		self.assertEqual((items["RB-ITEM-A"].production_qty, items["RB-ITEM-A"].production_qty_source), (5000, "Cost file"))
+		# 3,500 sold, no opening and no target closing.
+		self.assertEqual((items["RB-ITEM-B"].production_qty, items["RB-ITEM-B"].cogs, items["RB-ITEM-B"].exception or ""), (3500, 40000, ""))
+		self.assertTrue(plan.load_tables(SAMPLE_TOTALS, shares)["unchanged"])
+		self.assertEqual(plan.issues_count, 0)
+
 	def test_rb07_moving_average_with_opening_stock(self):
 		"""Opening 100 at 8, 100 produced at 12, 150 sold at the average: cost 1,500, closing 500."""
 		make_budget(self.data, items=[dict(item_code="RB-ITEM-C", planned_qty=150, planned_rate=30)])
