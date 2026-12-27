@@ -61,7 +61,7 @@
    "fieldname": "quantity_basis",
    "fieldtype": "Select",
    "label": "Quantity Basis",
-   "options": "GOOD_OUTPUT\nDIRECT_SALE\nSALES_VALUE",
+   "options": "\nGOOD_OUTPUT\nDIRECT_SALE\nSALES_VALUE",
    "in_list_view": 1,
    "columns": 1
   },
@@ -99,7 +99,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-27 21:45:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan Share",
