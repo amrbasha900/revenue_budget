@@ -1,0 +1,351 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "fiscal_year",
+  "budget_month",
+  "column_break_b1",
+  "status",
+  "reason",
+  "scope_section",
+  "customer_scope",
+  "customers",
+  "customer_category",
+  "sales_channel",
+  "column_break_b2",
+  "item_scope",
+  "items",
+  "item_group",
+  "brand",
+  "change_section",
+  "qty_change_percent",
+  "column_break_b3",
+  "rate_change_percent",
+  "preview_section",
+  "budgets_count",
+  "lines_count",
+  "skipped_count",
+  "errors_count",
+  "column_break_b4",
+  "old_qty",
+  "new_qty",
+  "old_net_base",
+  "new_net_base",
+  "preview_hash",
+  "applied_by",
+  "applied_on",
+  "results_section",
+  "results"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Link",
+   "label": "Fiscal Year",
+   "options": "Fiscal Year",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "budget_month",
+   "fieldtype": "Select",
+   "label": "Budget Month",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_b1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPreviewed\nApplied\nFailed",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "scope_section",
+   "fieldtype": "Section Break",
+   "label": "Scope"
+  },
+  {
+   "fieldname": "customer_scope",
+   "fieldtype": "Select",
+   "label": "Customers",
+   "options": "All Customers\nSelected Customers\nCustomer Category\nSales Channel",
+   "default": "All Customers",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customers",
+   "fieldtype": "Table MultiSelect",
+   "label": "Selected Customers",
+   "options": "Revenue Budget Bulk Customer",
+   "depends_on": "eval:doc.customer_scope=='Selected Customers'"
+  },
+  {
+   "fieldname": "customer_category",
+   "fieldtype": "Link",
+   "label": "Customer Category",
+   "options": "Revenue Budget Customer Category",
+   "depends_on": "eval:doc.customer_scope=='Customer Category'"
+  },
+  {
+   "fieldname": "sales_channel",
+   "fieldtype": "Select",
+   "label": "Sales Channel",
+   "options": "\nLocal\nExport",
+   "depends_on": "eval:doc.customer_scope=='Sales Channel'"
+  },
+  {
+   "fieldname": "column_break_b2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_scope",
+   "fieldtype": "Select",
+   "label": "Items",
+   "options": "All Items\nSelected Items\nItem Group\nBrand",
+   "default": "All Items",
+   "reqd": 1
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table MultiSelect",
+   "label": "Selected Items",
+   "options": "Revenue Budget Bulk Item",
+   "depends_on": "eval:doc.item_scope=='Selected Items'"
+  },
+  {
+   "fieldname": "item_group",
+   "fieldtype": "Link",
+   "label": "Item Group",
+   "options": "Item Group",
+   "depends_on": "eval:doc.item_scope=='Item Group'"
+  },
+  {
+   "fieldname": "brand",
+   "fieldtype": "Link",
+   "label": "Brand",
+   "options": "Brand",
+   "depends_on": "eval:doc.item_scope=='Brand'"
+  },
+  {
+   "fieldname": "change_section",
+   "fieldtype": "Section Break",
+   "label": "Change"
+  },
+  {
+   "fieldname": "qty_change_percent",
+   "fieldtype": "Float",
+   "label": "Quantity Change %",
+   "description": "Positive to increase, negative to decrease."
+  },
+  {
+   "fieldname": "column_break_b3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate_change_percent",
+   "fieldtype": "Float",
+   "label": "Price Change %",
+   "description": "Positive to increase, negative to decrease."
+  },
+  {
+   "fieldname": "preview_section",
+   "fieldtype": "Section Break",
+   "label": "Preview"
+  },
+  {
+   "fieldname": "budgets_count",
+   "fieldtype": "Int",
+   "label": "Budgets",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines_count",
+   "fieldtype": "Int",
+   "label": "Lines",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "skipped_count",
+   "fieldtype": "Int",
+   "label": "Budgets Outside Your Permission",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "errors_count",
+   "fieldtype": "Int",
+   "label": "Errors",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_b4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "old_qty",
+   "fieldtype": "Float",
+   "label": "Old Quantity",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_qty",
+   "fieldtype": "Float",
+   "label": "New Quantity",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_net_base",
+   "fieldtype": "Currency",
+   "label": "Old Net (Company Currency)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_net_base",
+   "fieldtype": "Currency",
+   "label": "New Net (Company Currency)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "preview_hash",
+   "fieldtype": "Data",
+   "label": "Preview Hash",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "applied_by",
+   "fieldtype": "Link",
+   "label": "Applied By",
+   "options": "User",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "applied_on",
+   "fieldtype": "Datetime",
+   "label": "Applied On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "results_section",
+   "fieldtype": "Section Break",
+   "label": "Results"
+  },
+  {
+   "fieldname": "results",
+   "fieldtype": "Table",
+   "label": "Results",
+   "options": "Revenue Budget Bulk Update Result",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Bulk Update",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:RBU-{YYYY}-{#####}",
+ "naming_rule": "Expression",
+ "track_changes": 1
+}

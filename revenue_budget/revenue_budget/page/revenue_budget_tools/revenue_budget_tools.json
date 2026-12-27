@@ -1,0 +1,14 @@
+{
+ "doctype": "Page",
+ "name": "revenue-budget-tools",
+ "page_name": "revenue-budget-tools",
+ "title": "Revenue Budget Tools",
+ "module": "Revenue Budget",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Accounts Manager"},
+  {"role": "Sales Manager"}
+ ]
+}

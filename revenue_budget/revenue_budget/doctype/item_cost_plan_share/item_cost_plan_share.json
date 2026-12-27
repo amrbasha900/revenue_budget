@@ -1,0 +1,114 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "share_id",
+  "source_line_id",
+  "item_code",
+  "amount",
+  "stock_uom",
+  "quantity_basis",
+  "quantity",
+  "receiving_cost_center",
+  "sales_row_id",
+  "customer",
+  "sales_channel"
+ ],
+ "fields": [
+  {
+   "fieldname": "share_id",
+   "fieldtype": "Data",
+   "label": "Share ID",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "source_line_id",
+   "fieldtype": "Data",
+   "label": "Source Line ID",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "options": "currency",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "quantity_basis",
+   "fieldtype": "Select",
+   "label": "Quantity Basis",
+   "options": "GOOD_OUTPUT\nDIRECT_SALE\nSALES_VALUE",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "receiving_cost_center",
+   "fieldtype": "Link",
+   "label": "Receiving Cost Center",
+   "options": "Cost Center",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "sales_row_id",
+   "fieldtype": "Data",
+   "label": "Sales Row ID"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "sales_channel",
+   "fieldtype": "Select",
+   "label": "Sales Channel",
+   "options": "\nLocal\nExport"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Item Cost Plan Share",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

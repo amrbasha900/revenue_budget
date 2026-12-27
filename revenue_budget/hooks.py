@@ -117,13 +117,11 @@ app_license = "mit"
 # -----------
 # Permissions evaluated in scripted ways
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+permission_query_conditions = dict.fromkeys(
+	("Item Cost Plan", "Revenue Budget Bulk Update", "Revenue Budget Change Request"),
+	"revenue_budget.permissions.query_conditions",
+)
+has_permission = dict.fromkeys(permission_query_conditions, "revenue_budget.permissions.has_permission")
 
 # DocType Class
 # ---------------

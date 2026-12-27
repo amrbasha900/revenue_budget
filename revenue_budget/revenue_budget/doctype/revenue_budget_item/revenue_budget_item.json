@@ -1,0 +1,200 @@
+{
+ "actions": [],
+ "creation": "2026-11-18 13:15:55.124838",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "item_name",
+  "item_group",
+  "brand",
+  "uom",
+  "sales_row_id",
+  "previous_row",
+  "product_cost_center",
+  "income_account",
+  "planned_qty",
+  "planned_return_quantity",
+  "planned_rate",
+  "discount_mode",
+  "discount_unit_amount",
+  "planned_discount_percentage",
+  "planned_gross_revenue",
+  "planned_discount_amount",
+  "planned_net_revenue",
+  "planned_net_revenue_base",
+  "planned_return_amount",
+  "commercial_discount_amount",
+  "planned_final_net_revenue",
+  "planned_final_net_revenue_base"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "item_group",
+   "fieldtype": "Link",
+   "label": "Item Group",
+   "options": "Item Group",
+   "read_only": 1
+  },
+  {
+   "fieldname": "brand",
+   "fieldtype": "Link",
+   "label": "Brand",
+   "options": "Brand",
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Planned Quantity",
+   "reqd": 1
+  },
+  {
+   "fieldname": "planned_rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Planned Unit Price",
+   "reqd": 1
+  },
+  {
+   "fieldname": "planned_discount_percentage",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Planned Discount %",
+   "precision": "6",
+   "read_only_depends_on": "eval:doc.discount_mode=='Unit Amount'"
+  },
+  {
+   "fieldname": "planned_gross_revenue",
+   "fieldtype": "Currency",
+   "label": "Gross Revenue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_net_revenue",
+   "fieldtype": "Currency",
+   "label": "Net Revenue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_net_revenue_base",
+   "fieldtype": "Currency",
+   "label": "Net Revenue (Base)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_return_quantity",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Planned Return Quantity"
+  },
+  {
+   "fieldname": "sales_row_id",
+   "fieldtype": "Data",
+   "label": "Sales Row ID",
+   "search_index": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_row",
+   "fieldtype": "Data",
+   "label": "Previous Row",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "product_cost_center",
+   "fieldtype": "Link",
+   "label": "Product Cost Center",
+   "options": "Cost Center",
+   "read_only": 1
+  },
+  {
+   "fieldname": "discount_mode",
+   "fieldtype": "Select",
+   "label": "Discount Mode",
+   "options": "Percent\nUnit Amount",
+   "default": "Percent"
+  },
+  {
+   "fieldname": "discount_unit_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Per Unit",
+   "depends_on": "eval:doc.discount_mode=='Unit Amount'"
+  },
+  {
+   "fieldname": "planned_return_amount",
+   "fieldtype": "Currency",
+   "label": "Planned Return Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commercial_discount_amount",
+   "fieldtype": "Currency",
+   "label": "Commercial Discount Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_final_net_revenue",
+   "fieldtype": "Currency",
+   "label": "Planned Final Net Revenue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "planned_final_net_revenue_base",
+   "fieldtype": "Currency",
+   "label": "Planned Final Net Revenue (Company Currency)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "income_account",
+   "fieldtype": "Link",
+   "label": "Income Account",
+   "options": "Account",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-26 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue Budget",
+ "name": "Revenue Budget Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
