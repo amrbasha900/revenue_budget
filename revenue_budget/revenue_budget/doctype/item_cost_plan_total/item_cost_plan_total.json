@@ -11,10 +11,12 @@
   "financial_cost_center",
   "cost_type",
   "treatment",
+  "allocation_basis",
   "monthly_amount",
   "retained_amount",
   "retained_reason",
-  "retained_destination"
+  "retained_destination",
+  "exception"
  ],
  "fields": [
   {
@@ -69,6 +71,16 @@
    "options": "ELIGIBLE_CONVERSION\nSELLING",
    "reqd": 1,
    "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "allocation_basis",
+   "fieldtype": "Select",
+   "label": "Allocation Basis",
+   "options": "From File\nLabour Hours\nMachine Hours\nProduction Quantity\nSold Quantity\nSold Weight\nNet Sales Value",
+   "default": "From File",
+   "description": "From File: the shares are split outside the system. Factory cost can be split by hours or production quantity; selling cost by sold quantity, sold weight or net sales value.",
+   "in_list_view": 1,
    "columns": 2
   },
   {
@@ -95,10 +107,16 @@
    "fieldname": "retained_destination",
    "fieldtype": "Data",
    "label": "Retained Destination"
+  },
+  {
+   "fieldname": "exception",
+   "fieldtype": "Small Text",
+   "label": "Exception",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-28 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan Total",

@@ -18,6 +18,9 @@
   "target_closing_qty",
   "production_qty",
   "production_qty_source",
+  "labour_hours",
+  "machine_hours",
+  "exclude_from_allocation",
   "sb1",
   "production_value",
   "sold_qty",
@@ -126,6 +129,31 @@
    "read_only": 1
   },
   {
+   "fieldname": "labour_hours",
+   "fieldtype": "Float",
+   "label": "Labour Hours",
+   "non_negative": 1,
+   "description": "The item's labour hours for the whole month.",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "machine_hours",
+   "fieldtype": "Float",
+   "label": "Machine Hours",
+   "non_negative": 1,
+   "description": "The item's machine running hours for the whole month.",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "exclude_from_allocation",
+   "fieldtype": "Check",
+   "label": "Exclude from Allocation",
+   "default": "0",
+   "description": "For an item bought and resold: it takes no share of the factory expenses the system splits."
+  },
+  {
    "fieldname": "sb1",
    "fieldtype": "Section Break",
    "label": "Result"
@@ -200,7 +228,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-26 17:10:00.000000",
+ "modified": "2026-12-28 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan Item",
