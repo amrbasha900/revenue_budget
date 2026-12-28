@@ -42,6 +42,7 @@ class Figures:
 	months: dict = field(default_factory=lambda: {key: zeros() for key in MEASURES})
 	uoms: set = field(default_factory=set)
 	content_units: set = field(default_factory=set)
+	unit_contents: set = field(default_factory=set)
 	items: set = field(default_factory=set)
 	uncosted: set = field(default_factory=set)
 
@@ -60,6 +61,7 @@ class Figures:
 		self.items.add(item.code)
 		self.uoms.add(item.uom)
 		self.content_units.add(item.content_unit if item.content is not None else None)
+		self.unit_contents.add(item.content)
 
 	def total(self, key):
 		return sum(self.months[key])
@@ -72,6 +74,13 @@ class Figures:
 	def content_unit(self):
 		"""The one content unit of these lines. Filters and kilograms have no meaningful sum."""
 		return next(iter(self.content_units)) if len(self.content_units) == 1 else None
+
+	@property
+	def content_per_unit(self):
+		"""Content of one sold unit, such as 12 filters. Blank where the items of a group hold different contents."""
+		if self.content_unit is None or not self.uom or len(self.unit_contents) != 1:
+			return None
+		return next(iter(self.unit_contents))
 
 	@property
 	def costed(self):
@@ -101,7 +110,7 @@ class Figures:
 		result = dict(
 			uom=self.uom, qty=qty if self.uom else None, gross_sales=gross, deductions=gross - sales, sales=sales,
 			uncosted_sales=sales - self.total("costed_sales") if self.uncosted else 0.0,
-			content=None, content_unit=None, cost=None, margin=None, margin_percent=None, cost_percent=None,
+			content_per_unit=self.content_per_unit, content=None, content_unit=None, cost=None, margin=None, margin_percent=None, cost_percent=None,
 			unit_cost=None, sales_per_content=None, cost_per_content=None, margin_per_content=None,
 		)
 		complete = not self.uncosted
@@ -227,7 +236,7 @@ class Rows:
 			value = sum(values) if part.rate is not None else None
 			row = dict(
 				label=part.item, name=material["item_name"], row_type="assembly" if part.child else "material",
-				uom=material["stock_uom"], qty=sum(quantities), material_rate=part.rate, cost=value,
+				uom=material["stock_uom"], qty_per_unit=factor, qty=sum(quantities), material_rate=part.rate, cost=value,
 				unit_cost=factor * part.rate if part.rate is not None else None,
 			)
 			if value is not None:

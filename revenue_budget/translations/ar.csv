@@ -262,3 +262,5 @@ Row {0}: the raw materials group and the packing group must be different.,الص
 Drafts Only,المسودات فقط
 Clear it to fill approved budgets too. The approved cost plan of a month may then need a new revision.,أزل العلامة لملء الموازنات المعتمدة أيضًا. قد تحتاج خطة التكلفة المعتمدة للشهر بعدها إلى مراجعة جديدة.
 "A cost center was filled on approved budgets, so these cost plans need a new revision: {0}",تم ملء مركز التكلفة في موازنات معتمدة، لذلك تحتاج خطط التكلفة هذه إلى مراجعة جديدة: {0}
+Content per Unit,محتوى الوحدة
+Material Quantity per Unit,كمية الخامة للوحدة
