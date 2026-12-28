@@ -14,7 +14,10 @@
   "receiving_cost_center",
   "sales_row_id",
   "customer",
-  "sales_channel"
+  "sales_channel",
+  "is_calculated",
+  "basis_qty",
+  "basis_total"
  ],
  "fields": [
   {
@@ -23,7 +26,8 @@
    "label": "Share ID",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "source_line_id",
@@ -31,7 +35,8 @@
    "label": "Source Line ID",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "item_code",
@@ -40,7 +45,8 @@
    "options": "Item",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "amount",
@@ -49,13 +55,15 @@
    "options": "currency",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "stock_uom",
    "fieldtype": "Link",
    "label": "Stock UOM",
-   "options": "UOM"
+   "options": "UOM",
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "quantity_basis",
@@ -63,14 +71,16 @@
    "label": "Quantity Basis",
    "options": "\nGOOD_OUTPUT\nDIRECT_SALE\nSALES_VALUE",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "quantity",
    "fieldtype": "Float",
    "label": "Quantity",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "receiving_cost_center",
@@ -78,28 +88,51 @@
    "label": "Receiving Cost Center",
    "options": "Cost Center",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "sales_row_id",
    "fieldtype": "Data",
-   "label": "Sales Row ID"
+   "label": "Sales Row ID",
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "customer",
    "fieldtype": "Link",
    "label": "Customer",
-   "options": "Customer"
+   "options": "Customer",
+   "read_only_depends_on": "eval:doc.is_calculated"
   },
   {
    "fieldname": "sales_channel",
    "fieldtype": "Select",
    "label": "Sales Channel",
-   "options": "\nLocal\nExport"
+   "options": "\nLocal\nExport",
+   "read_only_depends_on": "eval:doc.is_calculated"
+  },
+  {
+   "fieldname": "is_calculated",
+   "fieldtype": "Check",
+   "label": "Split by the System",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "basis_qty",
+   "fieldtype": "Float",
+   "label": "Basis of This Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "basis_total",
+   "fieldtype": "Float",
+   "label": "Total Basis",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-27 21:45:00.000000",
+ "modified": "2026-12-28 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Item Cost Plan Share",

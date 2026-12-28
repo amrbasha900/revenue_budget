@@ -10,7 +10,7 @@
 | تعديل المعتمد | `Revenue Budget Change Request` | كل تعديل على موازنة معتمدة ينشئ مراجعة جديدة |
 | تعديل جماعي | `Revenue Budget Bulk Update` | نسبة على الكميات أو الأسعار لشهر كامل |
 | الاتفاق التجاري | `Revenue Commercial Plan` | خصومات الاتفاق والشرائح وتوقع التحصيل |
-| تكلفة الشهر | `Item Cost Plan` | إجماليات وحصص مستوردة وتكلفة الأصناف |
+| تكلفة الشهر | `Item Cost Plan` | إجماليات، وحصص مستوردة أو يقسمها النظام، وتكلفة الأصناف |
 | القراءة المشتركة | `revenue_budget.api.epm_v1.read_approved_plan` | ما تقرأه المالية (Financial Budget) |
 | التقارير | `Item Income Statement` و`Direct Material Margin` وتقارير المزيج والملخص | عرض الخطة |
 | الأدوات | صفحة `Revenue Budget Tools` | مدخل واحد لكل ما سبق |
@@ -62,15 +62,34 @@ bench --site SITE execute revenue_budget.maintenance.backfill_budgets --kwargs "
 
 ## ملف التكلفة
 
-ملف Excel بورقتين:
-- `Totals`: `line_id, source_ref, account, original_cost_center, financial_cost_center, cost_type, treatment, monthly_amount, retained_amount, retained_reason, retained_destination`. `treatment` هو `ELIGIBLE_CONVERSION` أو `SELLING`.
-- `Shares`: `share_id, source_line_id, item_code, amount, stock_uom, quantity_basis, quantity, receiving_cost_center, sales_row_id, customer, sales_channel`.
+ملف Excel بورقتين، وورقة ثالثة اختيارية:
+- `Totals`: `line_id, source_ref, account, original_cost_center, financial_cost_center, cost_type, treatment, monthly_amount, retained_amount, retained_reason, retained_destination, allocation_basis`. `treatment` هو `ELIGIBLE_CONVERSION` أو `SELLING`.
+- `Shares`: `share_id, source_line_id, item_code, amount, stock_uom, quantity_basis, quantity, receiving_cost_center, sales_row_id, customer, sales_channel`. مطلوبة لأي مصروف أساسه `From File`.
+- `Items` (اختيارية): `item_code, labour_hours, machine_hours, production_qty`. الخانة الفارغة لا تغير شيئًا.
 
 الحساب ومركز التكلفة يُكتبان بالمعرف الكامل للشركة أو برقمهما إن كان فريدًا داخل الشركة. الصيغ مرفوضة. حصة البيع المباشر تشير إلى سطر البيع بـ`sales_row_id` الظاهر على سطر الموازنة.
 
+## تقسيم المصروفات على الأصناف
+
+`allocation_basis` على كل سطر في `Totals`. الأساس الافتراضي `From File`: الحصص تأتي مقسمة من خارج النظام ولا يعيد النظام تقسيمها. واختياريًا يقسم النظام المبلغ (الشهري ناقص المتبقي) بعامل يختاره المحاسب:
+
+| `allocation_basis` | المعالجة | المصدر |
+|---|---|---|
+| `Labour Hours`، `Machine Hours` | `ELIGIBLE_CONVERSION` | ساعات الصنف في الشهر على سطر الصنف |
+| `Production Quantity` | `ELIGIBLE_CONVERSION` | كمية الإنتاج السليم |
+| `Sold Quantity` | `SELLING` | كمية سطر البيع المعتمد بعد المرتجع |
+| `Sold Weight` | `SELLING` | الكمية × `Weight Per Unit` من كارت الصنف |
+| `Net Sales Value` | `SELLING` | قيمة سطر البيع بعد الخصومات والمرتجع |
+
+- حصص المصنع لكل صنف، وحصص البيع لكل سطر بيع. الحصص المحسوبة للقراءة فقط وتُعاد مع كل حفظ، وتُقفل بالقرش.
+- ساعة أو وزن ناقص، أو وحدات مختلفة، أو أساس مجموعه صفر: لا تُكتب حصص للمصروف، ويظهر السبب على سطره، ويتوقف الاعتماد.
+- `Exclude from Allocation` على سطر الصنف لصنف يُشترى ويُباع.
+- لو تغيرت الحصص المحسوبة بعد آخر حفظ (تعديل مبيعات مثلًا)، يُطلب حفظ المسودة ومراجعتها قبل الاعتماد.
+- شكل `epm.v1` لم يتغير. قاعدة EPM v4.4 «أنصبة الخطة جاهزة من الخارج» تحتاج تعديلًا متفقًا عليه مع kimoamer.
+
 ## حساب التكلفة
 
-بلا ساعات. تكلفة إنتاج الصنف = كمية الإنتاج الجيد × (خامات الوحدة + تعبئة الوحدة) + حصص التحويل المستوردة. الافتتاحي يأتي من ختامي خطة الشهر السابق المعتمدة، أو يُدخل يدويًا لأول شهر. افتراض التخطيط للشهر: الافتتاحي وإنتاج الشهر متاحان قبل بيع الشهر، فيُقيَّم المباع بالمتوسط المرجح للاثنين. كمية الإنتاج تأتي من ملف التكلفة (`GOOD_OUTPUT`) أو تُدخل يدويًا، وإلا تُحسب من المبيعات والختامي المستهدف ناقص الافتتاحي.
+تكلفة إنتاج الصنف = كمية الإنتاج الجيد × (خامات الوحدة + تعبئة الوحدة) + حصص التحويل. الافتتاحي يأتي من ختامي خطة الشهر السابق المعتمدة، أو يُدخل يدويًا لأول شهر. افتراض التخطيط للشهر: الافتتاحي وإنتاج الشهر متاحان قبل بيع الشهر، فيُقيَّم المباع بالمتوسط المرجح للاثنين. كمية الإنتاج تأتي من ملف التكلفة (`GOOD_OUTPUT` أو ورقة `Items`) أو تُدخل يدويًا، وإلا تُحسب من المبيعات والختامي المستهدف ناقص الافتتاحي.
 
 بيع يتجاوز المتاح، تكلفة تحويل بلا إنتاج، وصنف مباع بلا تكلفة: كلها استثناءات تمنع الاعتماد، ولا تتحول إلى صفر صامت.
 

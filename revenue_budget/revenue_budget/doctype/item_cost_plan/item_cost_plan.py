@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, cint, cstr, flt, now_datetime
 from frappe.utils.nestedset import get_descendants_of
 
-from revenue_budget import cost_file, costing, material_prices
+from revenue_budget import allocation, cost_file, costing, material_prices
 from revenue_budget.budget_utils import company_abbr, company_settings, currency_precision, get_settings, money, period_dates
 from revenue_budget.plan_data import approved_sales, sales_fingerprint
 
@@ -16,6 +16,7 @@ ITEM_INPUTS = (
 	"item_code", "material_source", "raw_unit_cost", "pack_unit_cost", "opening_qty", "opening_value",
 	"target_closing_qty", "production_qty", "cogs", "closing_value", "components",
 )
+MANUAL, FROM_ITEMS_SHEET = "Manual", "Items sheet"
 
 
 def material_groups(company):
@@ -30,8 +31,15 @@ def material_groups(company):
 	return raw, packing
 
 
+def sold_quantities(sales):
+	sold = {}
+	for line in sales:
+		sold[line.item_code] = sold.get(line.item_code, 0) + line.net_qty
+	return sold
+
+
 class ItemCostPlan(Document):
-	"""One approved cost sheet per company and month: imported totals and shares, and item costing."""
+	"""One approved cost sheet per company and month: expenses, their item shares, and item costing."""
 
 	def autoname(self):
 		start, _end = period_dates(self.fiscal_year, self.budget_month)
@@ -69,6 +77,10 @@ class ItemCostPlan(Document):
 		precision = currency_precision(self.currency)
 		sales = approved_sales(self.company, self.fiscal_year, self.budget_month)
 		problems = cost_file.Problems()
+		# Shares the system wrote are worked out again below; only shares made outside are checked as they came.
+		automatic = {row.line_id for row in self.totals if allocation.is_automatic(row)}
+		calculated = {row.share_id: row for row in self.shares if row.is_calculated}
+		self.set_shares([row for row in self.shares if not row.is_calculated and row.source_line_id not in automatic])
 		totals, shares = cost_file.check(
 			self.company, self.as_text_rows("totals", cost_file.TOTAL_COLUMNS),
 			self.as_text_rows("shares", cost_file.SHARE_COLUMNS), sales, precision, problems,
@@ -81,15 +93,20 @@ class ItemCostPlan(Document):
 			row.update(clean)
 		self.file_hash = cost_file.content_hash(totals, shares)
 		self.sales_fingerprint = sales_fingerprint(sales)
-		self.cost_items(totals, shares, sales, precision)
+		previous = self.previous_plan()
+		opening = self.prepare_items(totals, shares, sales, previous)
+		added = self.split_expenses(sales, precision, calculated)
+		self.cost_items(totals, [*shares, *added], sales, precision, opening)
 		self.total_conversion = sum(flt(t.monthly_amount) for t in totals if t.treatment == "ELIGIBLE_CONVERSION")
 		self.total_selling = sum(flt(t.monthly_amount) for t in totals if t.treatment == "SELLING")
 		self.total_retained = sum(flt(t.retained_amount) for t in totals)
 		self.total_production_value = sum(flt(row.production_value) for row in self.items)
 		self.total_cogs = sum(flt(row.cogs) for row in self.items)
 		self.total_closing_value = sum(flt(row.closing_value) for row in self.items)
-		self.issues_count = len([row for row in self.items if row.exception])
+		self.issues_count = len([row for row in [*self.totals, *self.items] if row.exception])
 		payload = [self.file_hash, self.sales_fingerprint, sorted([cstr(row.get(key)) for key in ITEM_INPUTS] for row in self.items)]
+		if added:
+			payload.append(sorted([share.share_id, repr(flt(share.amount, 6)), repr(flt(share.basis_qty, 6))] for share in added))
 		self.fingerprint = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
 
 	def as_text_rows(self, table, columns):
@@ -102,47 +119,106 @@ class ItemCostPlan(Document):
 			rows.append(values)
 		return rows
 
-	def cost_items(self, totals, shares, sales, precision):
-		treatment = {total.line_id: total for total in totals}
-		conversion, output = {}, {}
-		for share in shares:
-			total = treatment[share.source_line_id]
-			if total.treatment != "ELIGIBLE_CONVERSION":
-				continue
-			by_type = conversion.setdefault(share.item_code, {})
-			by_type[total.cost_type] = by_type.get(total.cost_type, 0) + flt(share.amount)
-			if share.quantity_basis == "GOOD_OUTPUT":
-				output[share.item_code] = flt(share.quantity)
-		sold = {}
-		for line in sales:
-			sold[line.item_code] = sold.get(line.item_code, 0) + line.net_qty
-		previous = self.previous_plan()
+	def set_shares(self, rows):
+		self.set("shares", rows)
+		for number, row in enumerate(self.shares, start=1):
+			row.idx = number
+
+	def prepare_items(self, totals, shares, sales, previous):
+		"""One row per item with its opening stock and production, which the split and the costing both need.
+
+		`shares` are those made outside the system. Returns {item: last month's row} of the items with an opening."""
+		factory = {total.line_id for total in totals if total.treatment == "ELIGIBLE_CONVERSION"}
+		charged = {share.item_code for share in shares if share.source_line_id in factory}
+		output = {
+			share.item_code: flt(share.quantity) for share in shares
+			if share.source_line_id in factory and share.quantity_basis == "GOOD_OUTPUT"
+		}
+		sold = sold_quantities(sales)
 		opening = {row.item_code: row for row in previous.items if flt(row.closing_qty) or flt(row.closing_value)} if previous else {}
 		rows = {row.item_code: row for row in self.items}
 		if len(rows) != len(self.items):
 			frappe.throw(_("An item appears twice in the item costing table."))
-		for item_code in sorted({*sold, *conversion, *opening} - set(rows)):
+		for item_code in sorted({*sold, *charged, *opening} - set(rows)):
 			source = "Price List" if self.material_price_list else "Manual"
 			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": source})
-		raw_groups, packing = material_groups(self.company)
-		ungrouped = set()
-		prices = self.material_prices()
 		for row in self.items:
 			row.stock_uom = frappe.get_cached_value("Item", row.item_code, "stock_uom")
-			components = None
 			if previous:
 				before = opening.get(row.item_code)
 				row.opening_qty = flt(before.closing_qty) if before else 0
 				row.opening_value = flt(before.closing_value) if before else 0
 				row.opening_source = previous.name
-				components = {key: value.get("closing") for key, value in json.loads(before.components or "{}").items()} if before else None
 			else:
 				row.opening_source = _("Entered opening balance") if flt(row.opening_qty) else None
 			if row.item_code in output:
 				row.production_qty, row.production_qty_source = output[row.item_code], "Cost file"
-			elif row.production_qty_source != "Manual":
+			elif row.production_qty_source not in (MANUAL, FROM_ITEMS_SHEET):
 				row.production_qty = costing.required_production(sold.get(row.item_code, 0), row.opening_qty, row.target_closing_qty)
 				row.production_qty_source = "Sales + target closing - opening"
+		return opening
+
+	def split_expenses(self, sales, precision, calculated):
+		"""Write the shares of every expense that has an automatic basis, reusing the rows in `calculated`."""
+		taken, added = {row.share_id for row in self.shares}, []
+		for total in self.totals:
+			total.exception = None
+			if not allocation.is_automatic(total):
+				continue
+			try:
+				shares = allocation.shares_of(total, self.items, sales, self.company, precision)
+				repeated = sorted(share.share_id for share in shares if share.share_id in taken)
+				if repeated:
+					raise allocation.Incomplete(_("These share ids are already used by another expense: {0}. Change the line id.").format(", ".join(repeated)))
+			except allocation.Incomplete as reason:
+				total.exception = str(reason)
+				continue
+			taken.update(share.share_id for share in shares)
+			added.extend(shares)
+		for share in added:
+			row = calculated.get(share.share_id)
+			if row:
+				row.update(share)
+				self.append("shares", row)
+			else:
+				self.append("shares", dict(share))
+		self.set_shares(list(self.shares))
+		self.warn_of_old_hours()
+		return added
+
+	def warn_of_old_hours(self):
+		"""Hours are typed for a quantity. When production moves and they do not, someone should look again."""
+		old = self.get_doc_before_save()
+		fields = {allocation.HOURS[row.allocation_basis] for row in self.totals if row.allocation_basis in allocation.HOURS}
+		if not old or not fields:
+			return
+		before = {row.item_code: row for row in old.items}
+		stale = sorted(
+			row.item_code for row in self.items
+			if row.item_code in before and not row.exclude_from_allocation
+			and flt(row.production_qty, 6) != flt(before[row.item_code].production_qty, 6)
+			and any(flt(row.get(field)) and flt(row.get(field), 6) == flt(before[row.item_code].get(field), 6) for field in fields)
+		)
+		if stale:
+			frappe.msgprint(
+				_("Production changed and the hours did not. Review the hours of: {0}").format(", ".join(stale)), indicator="orange", alert=True
+			)
+
+	def cost_items(self, totals, shares, sales, precision, opening):
+		by_line = {total.line_id: total for total in totals}
+		conversion = {}
+		for share in shares:
+			total = by_line[share.source_line_id]
+			if total.treatment == "ELIGIBLE_CONVERSION":
+				by_type = conversion.setdefault(share.item_code, {})
+				by_type[total.cost_type] = by_type.get(total.cost_type, 0) + flt(share.amount)
+		sold = sold_quantities(sales)
+		raw_groups, packing = material_groups(self.company)
+		ungrouped = set()
+		prices = self.material_prices()
+		for row in self.items:
+			before = opening.get(row.item_code)
+			components = {key: value.get("closing") for key, value in json.loads(before.components or "{}").items()} if before else None
 			found = problem = None
 			if row.material_source in ("BOM", "Price List"):
 				from_list = row.material_source == "Price List"
@@ -204,21 +280,27 @@ class ItemCostPlan(Document):
 			frappe.throw(_("Attach the cost file first."))
 		file = frappe.get_doc("File", {"file_url": self.file})
 		file.check_permission("read")
-		totals_table, shares_table = cost_file.read_workbook(file.get_content())
-		return self.load_tables(totals_table, shares_table)
+		return self.load_tables(*cost_file.read_workbook(file.get_content()))
 
-	def load_tables(self, totals_table, shares_table):
+	def load_tables(self, totals_table, shares_table, items_table=None):
 		problems = cost_file.Problems()
 		total_rows = cost_file.to_rows(totals_table, cost_file.TOTAL_COLUMNS, ("line_id", "account", "original_cost_center", "cost_type", "treatment", "monthly_amount"), "Totals", problems)
-		share_rows = cost_file.to_rows(shares_table, cost_file.SHARE_COLUMNS, ("share_id", "source_line_id", "item_code", "amount"), "Shares", problems)
+		share_rows, item_rows = [], []
+		# Without a Shares sheet, an expense that is not split by the system is reported as short of its shares.
+		if cost_file.has_rows(shares_table) or not any(allocation.is_automatic(row) for row in total_rows):
+			share_rows = cost_file.to_rows(shares_table, cost_file.SHARE_COLUMNS, ("share_id", "source_line_id", "item_code", "amount"), "Shares", problems)
+		if cost_file.has_rows(items_table):
+			item_rows = cost_file.to_rows(items_table, cost_file.ITEM_COLUMNS, ("item_code",), "Items", problems)
 		precision = currency_precision(frappe.get_cached_value("Company", self.company, "default_currency"))
 		sales = approved_sales(self.company, self.fiscal_year, self.budget_month)
 		totals, shares = cost_file.check(self.company, total_rows, share_rows, sales, precision, problems)
+		items = cost_file.check_items(item_rows, shares, problems)
 		if problems:
 			frappe.throw(problems.text(), title=_("The cost file has {0} problems. Nothing was imported.").format(len(problems)))
 		digest = cost_file.content_hash(totals, shares)
-		unchanged = digest == self.file_hash and len(self.totals) == len(totals) and len(self.shares) == len(shares)
-		if not unchanged:
+		same_tables = digest == self.file_hash and len(self.totals) == len(totals) and len([row for row in self.shares if not row.is_calculated]) == len(shares)
+		unchanged = not self.load_items(items) and same_tables
+		if not same_tables:
 			self.set("totals", [])
 			self.set("shares", [])
 			for total in totals:
@@ -228,13 +310,39 @@ class ItemCostPlan(Document):
 		self.save()
 		return {"unchanged": unchanged, "totals": len(totals), "shares": len(shares)}
 
+	def load_items(self, items):
+		"""Put the hours and production of the Items sheet on the item rows. Returns whether anything changed."""
+		changed, rows = False, {row.item_code: row for row in self.items}
+		for row in self.items:
+			if row.production_qty_source == FROM_ITEMS_SHEET and "production_qty" not in items.get(row.item_code, {}):
+				row.production_qty_source, changed = None, True
+		for item_code, values in items.items():
+			row = rows.get(item_code)
+			if not row:
+				source = "Price List" if self.material_price_list else "Manual"
+				row, changed = self.append("items", {"item_code": item_code, "material_source": source}), True
+			if "production_qty" in values:
+				values = {**values, "production_qty_source": FROM_ITEMS_SHEET}
+			for field, value in values.items():
+				if row.get(field) != value:
+					row.set(field, value)
+					changed = True
+		return changed
+
 	# ---- approval
+	def check_reviewed_shares(self):
+		"""The approver signs the shares on the saved draft, not shares worked out during the approval."""
+		saved = self.get_doc_before_save()
+		if saved and calculated_amounts(saved) != calculated_amounts(self):
+			frappe.throw(_("The shares split by the system changed since the draft was saved. Save the draft, review the shares, then approve."))
+
 	def before_submit(self):
+		self.check_reviewed_shares()
 		frappe.db.sql("select name from `tabCompany` where name=%s for update", self.company)
 		if not self.totals and not any(flt(row.cogs) for row in self.items):
 			frappe.throw(_("The cost plan is empty."))
 		if self.issues_count:
-			frappe.throw(_("Resolve the {0} item exceptions before approval.").format(self.issues_count))
+			frappe.throw(_("Resolve the {0} exceptions on the totals and items before approval.").format(self.issues_count))
 		for row in self.items:
 			if row.material_source == "Manual" and flt(row.production_qty) and not (row.material_reason or "").strip():
 				frappe.throw(_("Item {0}: a manual material cost needs its source or reason.").format(row.item_code))
@@ -257,6 +365,10 @@ class ItemCostPlan(Document):
 			frappe.throw(_("Approved cost plans are kept as history."))
 
 
+def calculated_amounts(plan):
+	return {row.share_id: flt(row.amount, 6) for row in plan.shares if row.is_calculated}
+
+
 @frappe.whitelist()
 def create_revision(name, reason):
 	"""A new draft that carries the active plan's content and will replace it on approval."""
@@ -276,16 +388,23 @@ def create_revision(name, reason):
 
 @frappe.whitelist()
 def download_template():
-	"""An empty workbook with the Totals and Shares sheets and their accepted columns."""
+	"""An empty workbook with the Totals, Shares and Items sheets and their accepted columns."""
 	from io import BytesIO
 
 	from openpyxl import Workbook
+	from openpyxl.utils import get_column_letter
+	from openpyxl.worksheet.datavalidation import DataValidation
 
 	frappe.has_permission(DOCTYPE, "read", throw=True)
 	book = Workbook()
 	book.active.title = "Totals"
 	book.active.append(list(cost_file.TOTAL_COLUMNS))
+	bases = DataValidation(type="list", formula1='"{}"'.format(",".join(allocation.BASES.values())), allow_blank=True)
+	column = get_column_letter(cost_file.TOTAL_COLUMNS.index("allocation_basis") + 1)
+	bases.add(f"{column}2:{column}1000")
+	book.active.add_data_validation(bases)
 	book.create_sheet("Shares").append(list(cost_file.SHARE_COLUMNS))
+	book.create_sheet("Items").append(list(cost_file.ITEM_COLUMNS))
 	out = BytesIO()
 	book.save(out)
 	frappe.response["filename"] = "item_cost_plan_template.xlsx"
