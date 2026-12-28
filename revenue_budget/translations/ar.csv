@@ -262,3 +262,6 @@ Row {0}: the raw materials group and the packing group must be different.,الص
 Drafts Only,المسودات فقط
 Clear it to fill approved budgets too. The approved cost plan of a month may then need a new revision.,أزل العلامة لملء الموازنات المعتمدة أيضًا. قد تحتاج خطة التكلفة المعتمدة للشهر بعدها إلى مراجعة جديدة.
 "A cost center was filled on approved budgets, so these cost plans need a new revision: {0}",تم ملء مركز التكلفة في موازنات معتمدة، لذلك تحتاج خطط التكلفة هذه إلى مراجعة جديدة: {0}
+"No active BOM ticked for plan cost and no active default BOM for this item.","لا توجد BOM نشطة متعلمة لتكلفة الخطة ولا BOM افتراضية نشطة لهذا الصنف."
+"More than one BOM is ticked for plan cost. The default one, or else the newest, was used: {0}","أكثر من BOM متعلمة لتكلفة الخطة. استُخدمت الافتراضية منها، وإلا فالأحدث: {0}"
+"BOM {0} leads back to itself. Check the BOMs linked in its components.","الـ BOM {0} ترجع إلى نفسها. راجع الـ BOM المربوطة داخل مكوناتها."

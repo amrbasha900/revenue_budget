@@ -107,13 +107,12 @@ def split_to_sales(components, lines, precision):
 	return result
 
 
-def bom_unit_costs(item_code, packing_groups, prices=None):
-	"""Material and packing cost per unit from the item's default BOM.
+def bom_unit_costs(materials, packing_groups, prices=None):
+	"""Material and packing cost per unit from the exploded materials that `PlanBOMs` found for an item.
 
 	Without `prices` the BOM's own saved amounts are used. With `prices` (item to price of one stock unit)
 	the exploded BOM quantities are priced from them, and materials with no price are listed in `unpriced`.
 	"""
-	materials = bom_materials(item_code)
 	if not materials:
 		return None
 	raw = pack = 0.0
@@ -134,19 +133,3 @@ def bom_unit_costs(item_code, packing_groups, prices=None):
 		bom=materials.bom, materials={row.item_code: row.item_group for row in materials.rows}, unpriced=sorted(set(unpriced)),
 		raw_unit_cost=raw / materials.quantity, pack_unit_cost=pack / materials.quantity,
 	)
-
-
-def bom_materials(item_code):
-	"""The exploded materials of the item's active default BOM, or None when there is none."""
-	bom = frappe.db.get_value(
-		"BOM", {"item": item_code, "is_default": 1, "is_active": 1, "docstatus": 1}, ["name", "quantity"], as_dict=True
-	)
-	if not bom or not flt(bom.quantity):
-		return None
-	rows = frappe.get_all(
-		"BOM Explosion Item", filters={"parent": bom.name}, fields=["item_code", "stock_qty", "amount"]
-	)
-	groups = dict(frappe.get_all("Item", filters={"name": ["in", [row.item_code for row in rows] or [""]]}, fields=["name", "item_group"], as_list=True))
-	for row in rows:
-		row.item_group = groups.get(row.item_code)
-	return frappe._dict(bom=bom.name, quantity=flt(bom.quantity), rows=rows)

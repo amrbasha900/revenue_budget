@@ -9,6 +9,7 @@ from frappe.utils.nestedset import get_descendants_of
 
 from revenue_budget import cost_file, costing, material_prices
 from revenue_budget.budget_utils import company_abbr, company_settings, currency_precision, get_settings, money, period_dates
+from revenue_budget.plan_bom import PlanBOMs, warn_repeated
 from revenue_budget.plan_data import approved_sales, sales_fingerprint
 
 DOCTYPE = "Item Cost Plan"
@@ -126,7 +127,8 @@ class ItemCostPlan(Document):
 			rows[item_code] = self.append("items", {"item_code": item_code, "material_source": source})
 		raw_groups, packing = material_groups(self.company)
 		ungrouped = set()
-		prices = self.material_prices()
+		boms = PlanBOMs(self.company)
+		prices = self.material_prices(boms)
 		for row in self.items:
 			row.stock_uom = frappe.get_cached_value("Item", row.item_code, "stock_uom")
 			components = None
@@ -149,9 +151,9 @@ class ItemCostPlan(Document):
 				if from_list and not self.material_price_list:
 					problem = _("Choose a material price list on the plan, or change the material cost source.")
 				else:
-					found = costing.bom_unit_costs(row.item_code, packing, prices if from_list else None)
+					found = costing.bom_unit_costs(boms.materials(row.item_code), packing, prices if from_list else None)
 					if not found:
-						problem = _("No active default BOM for this item.")
+						problem = _("No active BOM ticked for plan cost and no active default BOM for this item.")
 					elif found.unpriced:
 						problem = _("No price in {0} on {1} for: {2}").format(
 							self.material_price_list, frappe.format(self.price_date, {"fieldtype": "Date"}), ", ".join(found.unpriced)
@@ -168,13 +170,14 @@ class ItemCostPlan(Document):
 			costing.cost_item(row, conversion.get(row.item_code, {}), sold.get(row.item_code, 0), components, precision)
 			if problem:
 				row.exception = "\n".join(filter(None, [row.exception, problem]))
+		warn_repeated(boms.repeated)
 		if ungrouped:
 			frappe.msgprint(
 				_("Materials outside the raw materials and packing groups of {0}, counted as raw materials: {1}")
 				.format(self.company, ", ".join(sorted(ungrouped))), indicator="orange", alert=True,
 			)
 
-	def material_prices(self):
+	def material_prices(self, boms):
 		"""Prices of every material used by the items priced from the plan's price list."""
 		if not self.material_price_list:
 			self.price_date = None
@@ -182,7 +185,7 @@ class ItemCostPlan(Document):
 		self.price_date = self.price_date or self.period_start
 		codes = set()
 		for row in self.items:
-			materials = costing.bom_materials(row.item_code) if row.material_source == "Price List" else None
+			materials = boms.materials(row.item_code) if row.material_source == "Price List" else None
 			if materials:
 				codes.update(line.item_code for line in materials.rows)
 		return material_prices.price_list_rates(self.material_price_list, codes, self.price_date, self.currency)
