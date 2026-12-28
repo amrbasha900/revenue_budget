@@ -8,6 +8,15 @@ from frappe import _
 from frappe.model import get_permitted_fields
 from frappe.utils import escape_html, flt, now_datetime, nowdate
 
+from revenue_budget.plan_bom import (
+    PLAN_COST_FIELD,
+    has_plan_cost_field,
+    newest,
+    preferred,
+    ticked_for_component,
+    warn_repeated,
+)
+
 
 def _rows(doctype, field, values, fields, filters=(), **kwargs):
     # Bound the IN predicates. A shared subassembly is fetched once per report.
@@ -34,30 +43,38 @@ def _items(codes):
     return items
 
 
-def _read_boms(field, values, include_cost, default=False):
+def _read_boms(field, values, include_cost, default=False, ticked=False):
+    """Submitted BOMs with their components. `default` keeps active default BOMs, and with `ticked` plan cost BOMs too."""
     filters = [
         ["BOM", "docstatus", "=", 1],
         ["BOM Item", "parentfield", "=", "items"],
     ]
-    if default:
+    or_filters = None
+    if default and ticked:
+        filters.append(["BOM", "is_active", "=", 1])
+        or_filters = [["BOM", "is_default", "=", 1], ["BOM", PLAN_COST_FIELD, "=", 1]]
+    elif default:
         filters += [["BOM", "is_default", "=", 1], ["BOM", "is_active", "=", 1]]
     # Query children through their parent so BOM role, share and user permissions apply.
     header_fields = ["name", "item", "quantity", "company"]
     component_fields = ["idx", "item_code", "bom_no", "do_not_explode", "stock_qty"]
+    if default and ticked:
+        header_fields += ["is_default", "creation", PLAN_COST_FIELD]
     if include_cost:
         header_fields.append("currency")
         component_fields.extend(["base_amount", "amount"])
     fields = header_fields + [f"items.{key}" for key in component_fields]
     required = set(header_fields + component_fields)
     boms = {}
-    for row in _rows("BOM", field, values, fields, filters):
+    for row in _rows("BOM", field, values, fields, filters, **({"or_filters": or_filters} if or_filters else {})):
         if not required.issubset(row):
             frappe.throw(
                 _("Read access to the BOM component quantities and costs is required."),
                 frappe.PermissionError,
             )
         if row.name not in boms:
-            boms[row.name] = {"item": row.item, "company": row.company, "currency": row.get("currency"),
+            boms[row.name] = {"name": row.name, "is_default": row.get("is_default"), "creation": row.get("creation"),
+                              PLAN_COST_FIELD: row.get(PLAN_COST_FIELD), "item": row.item, "company": row.company, "currency": row.get("currency"),
                               "quantity": flt(row.quantity), "components": []}
         boms[row.name]["components"].append(
             {
@@ -121,7 +138,7 @@ def _reachable(graph, starts):
 
 
 def _drop_looping_defaults(boms, roots):
-    """Keep an unlinked component as a raw material when its default BOM leads back to its parent.
+    """Keep a component as a raw material when its default or ticked BOM leads back to its parent.
 
     Repacking BOMs do this, such as a product made from a bulk item that is itself made from the product.
     Loops made only of explicitly linked BOMs are data errors and are still rejected by the report.
@@ -130,26 +147,25 @@ def _drop_looping_defaults(boms, roots):
     defaulted = defaultdict(list)
     for name, bom in boms.items():
         for line in bom["components"]:
-            if line.get("default_bom"):
-                defaulted[line["item_code"]].append((name, line))
+            if line.get("default_bom") or line.get("plan_bom"):
+                defaulted[line["item_code"], line["bom_no"]].append((name, line))
             elif line["bom_no"]:
                 graph[name].add(line["bom_no"])
-    for uses in defaulted.values():
-        target = uses[0][1]["bom_no"]
+    for (_code, target), uses in defaulted.items():
         if _reachable(graph, [target]).isdisjoint(name for name, _line in uses):
             for name, _line in uses:
                 graph[name].add(target)
         else:
             for _name, line in uses:
-                line.update(bom_no=None, default_bom=False, loop=True)
+                line.update(bom_no=None, default_bom=False, plan_bom=False, loop=True)
     used = _reachable(graph, roots.values())
     return {name: bom for name, bom in boms.items() if name in used}
 
 
 def load_bom_data(company, root_items, include_cost=True, currency=None):
-    """Follow the exact linked child revision, or the default BOM of a component without a link.
+    """Follow the BOM ticked for plan cost, then the exact linked child revision, then the default BOM.
 
-    Defaults of the budget company are preferred over those of other companies.
+    BOMs of the budget company are preferred over those of other companies. See `revenue_budget.plan_bom`.
     """
     frappe.has_permission("Item", "read", throw=True)
     frappe.has_permission("BOM", "read", throw=True)
@@ -160,24 +176,35 @@ def load_bom_data(company, root_items, include_cost=True, currency=None):
     defaults = {}
     by_item = defaultdict(list)
     searched = set()
+    ticked = has_plan_cost_field()
+    repeated = {}
 
     def read_defaults(codes):
         codes = set(codes) - searched
         searched.update(codes)
-        for name, bom in _read_boms("item", codes, include_cost, default=True).items():
+        for name, bom in _read_boms("item", codes, include_cost, default=True, ticked=ticked).items():
             if name not in defaults:
                 defaults[name] = bom
                 by_item[bom["item"]].append(name)
 
     def default_bom(code):
-        candidates = by_item.get(code) or by_item.get(items[code].variant_of, [])
-        local = [name for name in candidates if defaults[name]["company"] == company]
-        candidates = local or candidates
-        if len(candidates) > 1:
+        candidates = preferred(choices(code), company)
+        if len(candidates) > 1 and not candidates[0].get(PLAN_COST_FIELD):
             frappe.throw(_("Multiple accessible default BOMs match item {0}: {1}").format(
-                escape_html(code), escape_html(", ".join(sorted(candidates)))
+                escape_html(code), escape_html(", ".join(sorted(bom["name"] for bom in candidates)))
             ))
-        return candidates[0] if candidates else None
+        return one_of(code, candidates)
+
+    def choices(code):
+        return [defaults[name] for name in by_item.get(code) or by_item.get(items[code].variant_of, [])]
+
+    def one_of(code, candidates):
+        if not candidates:
+            return None
+        chosen = newest(candidates)["name"]
+        if len(candidates) > 1:
+            repeated[code] = chosen
+        return chosen
 
     read_defaults(items)
     roots = {code: name for code in finished if (name := default_bom(code))}
@@ -189,6 +216,7 @@ def load_bom_data(company, root_items, include_cost=True, currency=None):
     while frontier:
         boms.update(frontier)
         lines = [row for bom in frontier.values() for row in bom["components"]]
+        owners = {id(row): bom["company"] for bom in frontier.values() for row in bom["components"]}
         needed_items = {row["item_code"] for row in lines}
         new_items = needed_items.difference(items)
         if new_items:
@@ -199,13 +227,20 @@ def load_bom_data(company, root_items, include_cost=True, currency=None):
                     frappe.PermissionError,
                 )
             items.update(visible_items)
-        unlinked = {row["item_code"] for row in lines if row["unlinked"]}
-        read_defaults(unlinked | {items[code].variant_of for code in unlinked if items[code].variant_of})
+        # With the tick box, a linked component also needs its own BOMs: a ticked one replaces the link.
+        chosen = {row["item_code"] for row in lines if row["unlinked"] or (ticked and row["bom_no"])}
+        read_defaults(chosen | {items[code].variant_of for code in chosen if items[code].variant_of})
         linked = defaultdict(set)
         for row in lines:
             if row["unlinked"]:
                 row["bom_no"] = default_bom(row["item_code"])
-                row["default_bom"] = bool(row["bom_no"])
+                own = bool(row["bom_no"] and defaults[row["bom_no"]].get(PLAN_COST_FIELD))
+                row.update(default_bom=bool(row["bom_no"]) and not own, plan_bom=own)
+            elif ticked and row["bom_no"]:
+                code = row["item_code"]
+                own = one_of(code, ticked_for_component(choices(code), company, owners[id(row)]))
+                if own and own != row["bom_no"]:
+                    row.update(bom_no=own, plan_bom=True)
             if row["bom_no"]:
                 linked[row["bom_no"]].add(row["item_code"])
         pending = set(linked) - attempted
@@ -220,6 +255,7 @@ def load_bom_data(company, root_items, include_cost=True, currency=None):
             ):
                 frontier[name] = unmatched.pop(name)
     boms = _drop_looping_defaults(boms, roots)
+    warn_repeated(repeated)
     if include_cost:
         _convert_bom_costs(boms, company, currency or frappe.db.get_value("Company", company, "default_currency"))
     return items, roots, boms

@@ -183,7 +183,8 @@ class TestMaterialRequirements(unittest.TestCase):
                                  do_not_explode=stop, stock_qty=2, company="Test" if name == "b" else "Other")
                     for name, item, idx, code, child, stop in components]
 
-        with patch.object(sources.frappe, "has_permission"), patch.object(sources.frappe, "get_list", query):
+        with patch.object(sources.frappe, "has_permission"), patch.object(sources.frappe, "get_list", query), \
+                patch.object(sources, "has_plan_cost_field", return_value=False):
             items, roots, boms = sources.load_bom_data("Test", {"V", "B"}, include_cost=False)
         self.assertEqual(roots, {"V": "t", "B": "b"})
         self.assertEqual(set(items), {"V", "B", "Template", "X", "S", "Y"})
@@ -206,7 +207,8 @@ class TestMaterialRequirements(unittest.TestCase):
                     if (item if field == "item" else name) in keys
                     for idx, (code, child, stop) in enumerate(lines)]
 
-        with patch.object(sources.frappe, "has_permission"), patch.object(sources.frappe, "get_list", query):
+        with patch.object(sources.frappe, "has_permission"), patch.object(sources.frappe, "get_list", query), \
+                patch.object(sources, "has_plan_cost_field", return_value=False):
             return sources.load_bom_data("Test", finished, include_cost=False)
 
     def test_unlinked_component_is_expanded_with_its_default_bom(self):
