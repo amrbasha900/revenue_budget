@@ -83,7 +83,7 @@ class TestDirectMaterialMargin(FrappeTestCase):
 		self.anise()
 		result = self.run_report(monthly=["Direct Material Cost"])
 		item, total = result.rows
-		self.assertFigures(item, qty=980, content=11760, gross_sales=20000, deductions=2900, sales=17100, cost=4900,
+		self.assertFigures(item, qty=980, content_per_unit=12, content=11760, gross_sales=20000, deductions=2900, sales=17100, cost=4900,
 						   margin=12200, margin_percent=100 * 12200 / 17100, unit_cost=5, sales_per_content=17100 / 11760,
 						   cost_per_content=4900 / 11760, margin_per_content=12200 / 11760, cost_1=4900, cost_2=0)
 		self.assertEqual((item["content_unit"], item["row_type"], total["row_type"]), ("Filter", "item", "total"))
@@ -127,7 +127,7 @@ class TestDirectMaterialMargin(FrappeTestCase):
 			(2, "RB-DMM-STRING", 294), (1, "RB-DMM-CARTON", 1176), (1, "RB-DMM-WRAP", 196), (0, "Total", 4900),
 		])
 		herb = rows[2]
-		self.assertFigures(herb, qty=17640, qty_1=17640, cost_1=2646, unit_cost=2.7, cost_share=54, cost_percent=100 * 2646 / 17100)
+		self.assertFigures(herb, qty_per_unit=18, qty=17640, qty_1=17640, cost_1=2646, unit_cost=2.7, cost_share=54, cost_percent=100 * 2646 / 17100)
 		self.assertNotIn("margin", herb)
 
 	def test_customers_differ_by_price_not_by_material_cost(self):
@@ -160,6 +160,15 @@ class TestDirectMaterialMargin(FrappeTestCase):
 		self.assertIn(PLAIN, result.message)
 		contents = {card["label"]: card["value"] for card in result.cards if card["label"].startswith("Total Content")}
 		self.assertEqual(contents, {"Total Content: Filter": 11760 + 250, "Total Content: Kg": 5})
+
+	def test_content_of_one_unit_is_blank_where_the_items_differ(self):
+		self.anise()
+		make_budget(self.data, items=[dict(item_code=MINT, planned_qty=10, planned_rate=100)], month="February")
+		*items, total = self.run_report().rows
+		self.assertEqual({row["label"]: (row["content_per_unit"], row["content"]) for row in items}, {ANISE: (12, 11760), MINT: (25, 250)})
+		self.assertEqual((total["content_per_unit"], total["content"]), (None, 12010))
+		customer = self.run_report(view="Customer", finished_item=[MINT]).rows[0]
+		self.assertEqual((customer["content_per_unit"], customer["content"]), (25, 250))
 
 	def test_filters(self):
 		make_bom(MINT, [("RB-DMM-CARTON", 1, 9)])
