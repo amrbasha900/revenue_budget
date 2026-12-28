@@ -31,7 +31,12 @@ frappe.ui.form.on("Item Cost Plan", {
 			);
 		}
 		if (frm.doc.issues_count) {
-			frm.dashboard.set_headline(__("{0} items have exceptions. Open the item rows to see them.", [frm.doc.issues_count]));
+			const lines = (frm.doc.totals || [])
+				.filter((row) => row.exception)
+				.map((row) => `<br>${frappe.utils.escape_html(`${row.line_id}: ${row.exception}`)}`);
+			frm.dashboard.set_headline(
+				__("{0} exceptions. Open the totals and item rows to see them.", [frm.doc.issues_count]) + lines.join("")
+			);
 		}
 	},
 });

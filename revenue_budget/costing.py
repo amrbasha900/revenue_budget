@@ -1,4 +1,4 @@
-"""Planned item costing without hours: materials per unit, imported conversion shares, moving average.
+"""Planned item costing: materials per unit, conversion shares, moving average.
 
 Planning assumption for the month: the opening stock and the month's good production are both
 available before the month's sales, so every unit sold carries the same average cost. Nothing here

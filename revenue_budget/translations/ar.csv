@@ -108,7 +108,7 @@ Apply this change to {0} budgets? Approved budgets get a new revision.,تطبي�
 {0} matching budgets are outside your permission and will not change.,{0} موازنة مطابقة خارج صلاحيتك ولن تتغير.
 Same content as before. Nothing changed.,نفس المحتوى السابق. لم يتغير شيء.
 {0} totals and {1} shares imported.,تم استيراد {0} إجمالي و{1} حصة.
-{0} items have exceptions. Open the item rows to see them.,{0} صنف به استثناءات. افتح سطور الأصناف لرؤيتها.
+{0} exceptions. Open the totals and item rows to see them.,{0} استثناء. افتح سطور الإجماليات والأصناف لرؤيتها.
 "Enter a quantity change, a price change, or both.",أدخل نسبة تغيير للكمية أو للسعر أو لكليهما.
 Preview the bulk update before applying it.,اعرض المعاينة قبل تطبيق التعديل الجماعي.
 This bulk update is already applied.,هذا التعديل الجماعي مطبق بالفعل.
@@ -119,7 +119,7 @@ Item code not found.,كود الصنف غير موجود.
 Not a number.,ليس رقمًا.
 Use LOCAL or EXPORT.,استخدم LOCAL أو EXPORT.
 Formulas are not accepted. Enter the value itself.,الصيغ غير مقبولة. أدخل القيمة نفسها.
-The cost file needs two sheets named Totals and Shares.,ملف التكلفة يحتاج ورقتين باسم Totals و Shares.
+"The cost file needs a sheet named Totals, and a sheet named Shares for the expenses split outside the system.",ملف التكلفة يحتاج ورقة باسم Totals وورقة باسم Shares للمصروفات المقسمة خارج النظام.
 "Total {0} less retained {1} is {2}, but its shares add up to {3}: a difference of {4}.",الإجمالي {0} ناقص المتبقي {1} يساوي {2}، لكن مجموع حصصه {3}: الفرق {4}.
 No total line with this id: the share is an orphan.,لا يوجد سطر إجمالي بهذا المعرف: الحصة يتيمة.
 Repeated share id.,معرف حصة مكرر.
@@ -127,7 +127,7 @@ Repeated line id.,معرف سطر مكرر.
 A retained amount needs a reason and a destination.,المبلغ المتبقي يحتاج سببًا ووجهة.
 No approved sales line with this id in the month.,لا يوجد سطر بيع معتمد بهذا المعرف في الشهر.
 The cost plan must be approved by someone other than its preparer.,يجب أن يعتمد خطة التكلفة شخص غير مُعدّها.
-Resolve the {0} item exceptions before approval.,عالج استثناءات {0} صنف قبل الاعتماد.
+Resolve the {0} exceptions on the totals and items before approval.,عالج {0} استثناء في الإجماليات والأصناف قبل الاعتماد.
 An approved cost plan cannot be changed. Create a revision.,خطة التكلفة المعتمدة لا تتغير. أنشئ مراجعة.
 A revision needs a reason.,المراجعة تحتاج سببًا.
 A draft cost plan already exists for this company and month.,توجد خطة تكلفة مسودة لهذه الشركة والشهر.
@@ -262,3 +262,33 @@ Row {0}: the raw materials group and the packing group must be different.,الص
 Drafts Only,المسودات فقط
 Clear it to fill approved budgets too. The approved cost plan of a month may then need a new revision.,أزل العلامة لملء الموازنات المعتمدة أيضًا. قد تحتاج خطة التكلفة المعتمدة للشهر بعدها إلى مراجعة جديدة.
 "A cost center was filled on approved budgets, so these cost plans need a new revision: {0}",تم ملء مركز التكلفة في موازنات معتمدة، لذلك تحتاج خطط التكلفة هذه إلى مراجعة جديدة: {0}
+Allocation Basis,أساس التوزيع
+From File,من الملف
+Labour Hours,ساعات العمالة
+Machine Hours,ساعات الماكينات
+Production Quantity,كمية الإنتاج
+Sold Quantity,الكمية المباعة
+Sold Weight,الوزن المباع
+Net Sales Value,صافي قيمة المبيعات
+"From File: the shares are split outside the system. Factory cost can be split by hours or production quantity; selling cost by sold quantity, sold weight or net sales value.",من الملف: الحصص مقسمة خارج النظام. تكلفة المصنع تُقسم بالساعات أو كمية الإنتاج، وتكلفة البيع بالكمية المباعة أو الوزن المباع أو صافي قيمة المبيعات.
+The item's labour hours for the whole month.,ساعات عمالة الصنف في الشهر كله.
+The item's machine running hours for the whole month.,ساعات تشغيل الماكينات للصنف في الشهر كله.
+Exclude from Allocation,استبعاد من التوزيع
+For an item bought and resold: it takes no share of the factory expenses the system splits.,لصنف يُشترى ويُباع: لا يأخذ حصة من مصروفات المصنع التي يقسمها النظام.
+Split by the System,قسمها النظام
+Basis of This Share,أساس هذه الحصة
+Total Basis,إجمالي الأساس
+"The total of {0} is zero, so there is nothing to split by.",إجمالي {0} صفر، فلا يوجد أساس للتقسيم.
+"Items produced this month with no {0}: {1}. Enter the hours, or exclude the item from allocation.",أصناف لها إنتاج هذا الشهر وبلا {0}: {1}. أدخل الساعات أو استبعد الصنف من التوزيع.
+Items with {0} and no production this month: {1}.,أصناف لها {0} وبلا إنتاج هذا الشهر: {1}.
+Items sold this month with no weight for {0}: {1}. Set Weight Per Unit and Weight UOM on the item.,أصناف مباعة هذا الشهر بلا وزن لأساس {0}: {1}. سجل وزن الوحدة ووحدة الوزن في كارت الصنف.
+No conversion factor to {0} from these weight units: {1}.,لا يوجد معامل تحويل إلى {0} من وحدات الوزن: {1}.
+"Quantities in different units cannot be added: {0}. Choose another basis, or From File.",لا يمكن جمع كميات بوحدات مختلفة: {0}. اختر أساسًا آخر أو من الملف.
+The sheet is missing or empty.,الورقة غير موجودة أو فارغة.
+For {0} use one of: {1}.,مع {0} استخدم واحدًا من: {1}.
+"This expense is split by {0}. Remove its shares, or set its basis to From File.",هذا المصروف يُقسم بأساس {0}. احذف حصصه أو اجعل أساسه من الملف.
+The item appears twice in this sheet.,الصنف مكرر في هذه الورقة.
+Good output of item {0} is {1} in the Shares sheet.,الإنتاج السليم للصنف {0} في ورقة Shares هو {1}.
+These share ids are already used by another expense: {0}. Change the line id.,معرفات الحصص هذه مستخدمة لمصروف آخر: {0}. غيّر معرف السطر.
+Production changed and the hours did not. Review the hours of: {0},تغير الإنتاج ولم تتغير الساعات. راجع ساعات: {0}
+"The shares split by the system changed since the draft was saved. Save the draft, review the shares, then approve.",الحصص التي قسمها النظام تغيرت بعد حفظ المسودة. احفظ المسودة وراجع الحصص ثم اعتمد.
