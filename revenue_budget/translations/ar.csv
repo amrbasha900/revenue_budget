@@ -292,3 +292,5 @@ Good output of item {0} is {1} in the Shares sheet.,الإنتاج السليم 
 These share ids are already used by another expense: {0}. Change the line id.,معرفات الحصص هذه مستخدمة لمصروف آخر: {0}. غيّر معرف السطر.
 Production changed and the hours did not. Review the hours of: {0},تغير الإنتاج ولم تتغير الساعات. راجع ساعات: {0}
 "The shares split by the system changed since the draft was saved. Save the draft, review the shares, then approve.",الحصص التي قسمها النظام تغيرت بعد حفظ المسودة. احفظ المسودة وراجع الحصص ثم اعتمد.
+Content per Unit,محتوى الوحدة
+Material Quantity per Unit,كمية الخامة للوحدة
