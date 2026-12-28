@@ -165,7 +165,8 @@ def get_columns(data, has_uncosted):
 		column("label", _("Item / Customer"), 190, "Data"), column("name", _("Name"), 190, "Data"),
 		column("qty", _("Net Quantity") if SALES_BASES[filters.sales_basis][1] else _("Quantity"), 130, "Float"),
 		column("uom", _("Stock UOM"), 70, "Data"),
-		column("content", _("Total Content"), 135, "Float"), column("content_unit", _("Content Unit"), 80, "Data"),
+		column("content_per_unit", _("Content per Unit"), 115, "Float"), column("content", _("Total Content"), 135, "Float"),
+		column("content_unit", _("Content Unit"), 80, "Data"),
 	]
 	columns += [
 		column("sales", _(filters.sales_basis)),
@@ -180,6 +181,7 @@ def get_columns(data, has_uncosted):
 		columns += [column("gross_sales", _("Gross Sales")), column("deductions", _("Discounts and Returns"))]
 	if filters.show_bom and "item" in VIEWS[filters.view]:
 		columns += [
+			column("qty_per_unit", _("Material Quantity per Unit"), 160, "Float", precision=4),
 			column("material_rate", _("Material Unit Price"), 135, precision=4),
 			column("cost_share", _("Share of Material Cost %"), 150, "Percent"),
 		]

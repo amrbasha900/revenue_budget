@@ -110,7 +110,9 @@ class TestPlanBOM(FrappeTestCase):
 		"""Repacking: the ticked BOM of the bag is made from the box, so the bag stays a material."""
 		self.bom(BAG, [(HERB, 2, 1)])
 		box = self.bom(BOX, [(BAG, 4, 2)])
-		self.bom(BAG, [(BOX, 1, 1)], tick=True)
+		repack = self.bom(BAG, [(HERB, 1, 1)], tick=True)
+		# ERPNext refuses this loop at entry when it sees it, so it is written directly.
+		frappe.db.set_value("BOM Item", {"parent": repack}, {"item_code": BOX, "bom_no": box})
 		boms = self.check(box, {BAG: 4}, frappe.db.get_value("BOM Item", {"parent": box}, "base_amount"))
 		self.assertTrue(boms[box]["components"][0]["loop"])
 
