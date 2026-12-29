@@ -1,11 +1,12 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from revenue_budget.tests.utils import ROLES_SALES, ensure_user, make_budget, setup_master_data
+from revenue_budget.tests.utils import ROLES_SALES, ensure_user, make_budget, review_sales, setup_master_data
 
 BUDGET = "Customer Revenue Budget"
 MANAGER = "rb.bulk.manager@example.com"
 NILE_ONLY = "rb.bulk.nile@example.com"
+NILE_REVIEWER = "rb.bulk.nile.reviewer@example.com"
 
 
 def restrict(user, doctype, value):
@@ -23,6 +24,8 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		ensure_user(MANAGER, ROLES_SALES)
 		ensure_user(NILE_ONLY, ROLES_SALES)
 		restrict(NILE_ONLY, "Customer", cls.data.nile)
+		ensure_user(NILE_REVIEWER, ROLES_SALES)
+		restrict(NILE_REVIEWER, "Customer", cls.data.nile)
 		frappe.db.commit()  # nosemgrep: users are shared by the tests below
 
 	def setUp(self):
@@ -75,7 +78,8 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 	def test_apply_revises_approved_and_edits_drafts(self):
 		doc = self.bulk(qty_change_percent=10, rate_change_percent=5)
 		doc.preview()
-		doc.apply()
+		doc = frappe.get_doc(doc.doctype, doc.name)
+		review_sales(doc, MANAGER, bulk=True)
 		self.assertEqual(doc.status, "Applied")
 		revised = self.active(self.data.nile)
 		self.assertNotEqual(revised.name, self.nile.name)
@@ -102,11 +106,11 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 	def test_cannot_apply_twice_or_without_preview(self):
 		doc = self.bulk(rate_change_percent=5)
 		with self.assertRaises(frappe.ValidationError):
-			doc.apply()
+			review_sales(doc, MANAGER, bulk=True)
 		doc.preview()
-		doc.apply()
+		review_sales(doc, MANAGER, bulk=True)
 		with self.assertRaises(frappe.ValidationError):
-			doc.apply()
+			review_sales(doc, MANAGER, bulk=True)
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc(doc.doctype, doc.name).preview()
 		self.assertEqual(self.active(self.data.nile).revision_no, 2)
@@ -118,7 +122,7 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		draft.items[0].planned_qty = 80
 		draft.save()
 		with self.assertRaises(frappe.ValidationError):
-			doc.apply()
+			review_sales(doc, MANAGER, bulk=True)
 		self.assertEqual(self.active(self.data.nile).name, self.nile.name)
 
 	def test_editing_inputs_clears_the_preview(self):
@@ -141,7 +145,7 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		doc.preview()
 		self.assertEqual(doc.errors_count, 1)
 		with self.assertRaises(frappe.ValidationError):
-			doc.apply()
+			review_sales(doc, MANAGER, bulk=True)
 		self.assertEqual(frappe.db.get_value(BUDGET, other.name, "budget_status"), "Active")
 
 	def test_customer_and_item_scopes(self):
@@ -149,7 +153,7 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 			item_scope="Selected Items", items=["RB-ITEM-B"], rate_change_percent=10)
 		doc.preview()
 		self.assertEqual((doc.budgets_count, doc.lines_count), (1, 1))
-		doc.apply()
+		review_sales(doc, MANAGER, bulk=True)
 		lines = {row.item_code: row for row in self.active(self.data.nile).items}
 		self.assertEqual((lines["RB-ITEM-A"].planned_rate, lines["RB-ITEM-B"].planned_rate), (10, 22))
 		self.assertEqual(frappe.db.get_value("Revenue Budget Item", {"parent": self.safa.name}, "planned_rate"), 10)
@@ -158,7 +162,7 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		by_channel.preview()
 		self.assertEqual(by_channel.budgets_count, 0)
 		with self.assertRaises(frappe.ValidationError):
-			by_channel.apply()
+			review_sales(by_channel, MANAGER, bulk=True)
 
 	def test_whole_unit_rounding(self):
 		budget = make_budget(
@@ -167,7 +171,7 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		)
 		doc = self.bulk(budget_month="March", qty_change_percent=5)
 		doc.preview()
-		doc.apply()
+		review_sales(doc, MANAGER, bulk=True)
 		revised = frappe.get_doc(BUDGET, doc.results[0].result_budget)
 		# 33 x 1.05 = 34.65: a whole-number unit is rounded half up to 35.
 		self.assertEqual(revised.items[0].planned_qty, 35)
@@ -178,10 +182,33 @@ class TestRevenueBudgetBulkUpdate(FrappeTestCase):
 		doc = self.bulk(qty_change_percent=10)
 		doc.preview()
 		self.assertEqual((doc.budgets_count, doc.skipped_count), (1, 1))
-		doc.apply()
+		review_sales(doc, NILE_REVIEWER, bulk=True)
 		frappe.set_user("Administrator")
 		self.assertEqual(self.active(self.data.nile).items[0].planned_qty, 110)
 		self.assertEqual(frappe.db.get_value("Revenue Budget Item", {"parent": self.safa.name}, "planned_qty"), 40)
+
+	def test_previewer_cannot_apply_changes_to_an_active_budget(self):
+		doc = self.bulk(qty_change_percent=10)
+		doc.preview()
+		with self.assertRaises(frappe.PermissionError):
+			doc.apply()
+		self.assertEqual(self.active(self.data.nile).name, self.nile.name)
+		self.assertEqual(frappe.db.get_value("Revenue Budget Item", {"parent": self.safa.name}, "planned_qty"), 40)
+
+	def test_reviewer_cannot_replace_the_saved_preview(self):
+		doc = self.bulk(qty_change_percent=10)
+		doc.preview()
+		doc.qty_change_percent = 20
+		doc.preview_hash = doc.plan_hash(doc.build_plan()[0])
+		with self.assertRaises(frappe.ValidationError):
+			review_sales(doc, MANAGER, bulk=True)
+		self.assertEqual(self.active(self.data.nile).name, self.nile.name)
+
+	def test_draft_only_batch_stays_a_draft(self):
+		doc = self.bulk(customer_scope="Selected Customers", customers=[self.data.safa], qty_change_percent=10)
+		doc.preview()
+		doc.apply()
+		self.assertEqual(frappe.db.get_value(BUDGET, self.safa.name, "docstatus"), 0)
 
 	def test_validation(self):
 		with self.assertRaises(frappe.ValidationError):

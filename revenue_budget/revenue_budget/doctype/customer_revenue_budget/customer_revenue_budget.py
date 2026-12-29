@@ -14,6 +14,7 @@ from revenue_budget.budget_utils import (
 	item_defaults,
 	series_key,
 )
+from revenue_budget.sales_approval import check_submission
 
 ITEM_INFO = ["item_name", "item_group", "brand", "stock_uom"]
 
@@ -200,6 +201,7 @@ class CustomerRevenueBudget(Document):
 	def before_submit(self):
 		if self.budget_status != "Draft":
 			frappe.throw(_("Only draft budgets can be submitted."))
+		check_submission(self)
 		series = lock_series(self.company, self.customer, self.fiscal_year, self.budget_month)
 		replacing = self.flags.revision_application and series.active_budget == self.supersedes
 		if series.active_budget and series.active_budget != self.name and not replacing:

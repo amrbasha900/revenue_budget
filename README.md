@@ -8,6 +8,8 @@ Submit a draft to make it Active. Each change request submitted against an Activ
 ## Allowed change types
 Price Change, Quantity Change, Price and Quantity Change, Discount Change, Exchange Rate Change, Add Item, Remove Item, Replace Item, Cancel Budget. The form disables irrelevant fields; Python server validation rejects unauthorized fields and edits to submitted budgets. The request may contain multiple item rows of one change type.
 
-**No approval Workflow is included. Submitting a request directly applies the revision. Restrict Submit permission to authorized staff until workflow is introduced.**
+Save a sales budget or a change request as a draft. A user with Submit permission other than its creator and last editor must review and submit the saved inputs. This also applies to cancellations. Editing the inputs requires another save and review. The server enforces this without a separate Workflow.
+
+For bulk changes affecting active budgets, a different authorised user must apply the saved preview with the same scope and values. A draft-only batch still edits drafts without approving them. Revisions are generated within the reviewed transaction.
 
 Install/upgrade with `bench --site SITE migrate`, then `bench --site SITE clear-cache`. Test on staging before production. Planned budget only; no actuals, credit, payment terms or collections.

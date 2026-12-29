@@ -8,6 +8,7 @@ from frappe.utils import getdate
 COMPANY_A = "RB Test Company A"
 COMPANY_B = "RB Test Company B"
 ROLES_SALES = ("Sales Manager", "Sales User", "Accounts User")
+SALES_REVIEWER = "rb.sales.reviewer@example.com"
 
 
 def ensure_fiscal_year(date="2027-01-15"):
@@ -155,8 +156,19 @@ def setup_master_data():
 	data.safa = ensure_customer("RB Test Safa")
 	for code in ("RB-ITEM-A", "RB-ITEM-B", "RB-ITEM-C", "RB-ITEM-D"):
 		ensure_item(code)
+	ensure_user(SALES_REVIEWER, ROLES_SALES)
 	frappe.db.commit()  # nosemgrep: test master data must survive the per-test rollback
 	return data
+
+
+def review_sales(doc, reviewer=SALES_REVIEWER, *, bulk=False):
+	"""Use a real, separately authorised reviewer, restoring the caller even after a refused review."""
+	previous = frappe.session.user
+	try:
+		frappe.set_user(reviewer)
+		return doc.apply() if bulk else doc.submit()
+	finally:
+		frappe.set_user(previous)
 
 
 def make_budget(data, customer=None, month="January", items=None, submit=True, **head):
@@ -180,7 +192,7 @@ def make_budget(data, customer=None, month="January", items=None, submit=True, *
 		doc.append("items", item)
 	doc.insert()
 	if submit:
-		doc.submit()
+		review_sales(doc)
 	return doc
 
 
@@ -192,7 +204,7 @@ def make_change(budget, change_type, details=None, submit=True, **head):
 		doc.append("details", row)
 	doc.insert()
 	if submit:
-		doc.submit()
+		review_sales(doc)
 	return doc
 
 

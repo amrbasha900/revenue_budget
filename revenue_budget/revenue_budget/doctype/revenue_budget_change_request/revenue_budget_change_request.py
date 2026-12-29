@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from revenue_budget.budget_utils import lock_series
+from revenue_budget.sales_approval import check_submission, submit_generated
 
 # Fields each change type must fill, and those it may fill.
 FIELDS = {
@@ -125,7 +126,8 @@ class RevenueBudgetChangeRequest(Document):
 					frappe.throw(_("Item {0}: return quantity cannot exceed the quantity.").format(row.item_code))
 
 	def before_submit(self):
-		# No workflow in phase one: submitting directly applies the change.
+		check_submission(self)
+		# Only an independently reviewed request can apply the change.
 		# The series guard is locked first; the active revision is then re-read inside the lock, and
 		# the replacement, its submission and the links all happen in this one transaction.
 		key = frappe.db.get_value(
@@ -155,8 +157,7 @@ class RevenueBudgetChangeRequest(Document):
 			"Customer Revenue Budget", budget.name, "budget_status", "Superseded", update_modified=False
 		)
 		new.flags.revision_application = True
-		new.insert()
-		new.submit()
+		submit_generated(new)
 		frappe.db.set_value("Customer Revenue Budget", budget.name, "superseded_by", new.name, update_modified=False)
 		self.result_budget = new.name
 		# Same net definition on both sides: net of the line discount in company currency.
