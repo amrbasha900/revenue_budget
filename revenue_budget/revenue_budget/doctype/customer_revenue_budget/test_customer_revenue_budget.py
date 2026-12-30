@@ -3,12 +3,16 @@ from frappe.tests.utils import FrappeTestCase
 
 from revenue_budget.budget_utils import allocate, period_dates
 from revenue_budget.tests.utils import (
+	ROLES_SALES,
+	SALES_REVIEWER,
 	ensure_account,
 	ensure_cost_center,
+	ensure_user,
 	item_default,
 	make_brand,
 	make_budget,
 	make_change,
+	review_sales,
 	setup_master_data,
 )
 
@@ -46,7 +50,7 @@ class TestCustomerRevenueBudget(FrappeTestCase):
 		draft = make_budget(self.data, submit=False)
 		with self.assertRaises(frappe.ValidationError):
 			make_budget(self.data, submit=False)
-		draft.submit()
+		review_sales(draft)
 		with self.assertRaises(frappe.ValidationError):
 			make_budget(self.data, submit=False)
 		active = frappe.get_all(
@@ -58,7 +62,35 @@ class TestCustomerRevenueBudget(FrappeTestCase):
 		budget = make_budget(self.data, submit=False)
 		frappe.db.set_value("Revenue Budget Series", budget.series, "active_budget", "SOME-OTHER-BUDGET")
 		with self.assertRaises(frappe.ValidationError):
-			budget.submit()
+			review_sales(budget)
+
+	def test_saved_author_cannot_approve_even_with_submit_permission(self):
+		draft = make_budget(self.data, submit=False)
+		draft.flags._reviewed_sale = True
+		with self.assertRaises(frappe.PermissionError):
+			draft.submit()
+		self.assertFalse(frappe.db.get_value("Revenue Budget Series", draft.series, "active_budget"))
+		saved = frappe.get_doc(draft.doctype, draft.name)
+		self.assertEqual(saved.docstatus, 0)
+		review_sales(saved)
+		self.assertEqual((saved.budget_status, saved.modified_by), ("Active", SALES_REVIEWER))
+
+	def test_reviewer_cannot_change_prices_during_approval(self):
+		draft = make_budget(self.data, submit=False)
+		draft.items[0].planned_rate += 1
+		with self.assertRaises(frappe.ValidationError):
+			review_sales(draft)
+		self.assertEqual(frappe.db.get_value(draft.doctype, draft.name, "docstatus"), 0)
+
+	def test_last_editor_also_needs_an_independent_reviewer(self):
+		editor = ensure_user("rb.sales.editor@example.com", ROLES_SALES)
+		draft = make_budget(self.data, submit=False)
+		frappe.set_user(editor)
+		draft.items[0].planned_qty += 1
+		draft.save()
+		with self.assertRaises(frappe.PermissionError):
+			draft.submit()
+		review_sales(frappe.get_doc(draft.doctype, draft.name))
 
 	def test_legacy_budget_without_series_can_be_revised(self):
 		budget = make_budget(self.data)

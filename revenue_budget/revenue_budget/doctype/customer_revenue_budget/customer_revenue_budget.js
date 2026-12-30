@@ -1,5 +1,14 @@
 frappe.ui.form.on("Customer Revenue Budget", {
 	refresh(frm) {
+		if (
+			!frm.is_new() && frm.doc.docstatus === 0 &&
+			[frm.doc.owner, frm.doc.modified_by].includes(frappe.session.user)
+		) {
+			frm.set_intro(
+				__("Ask a different user with Submit permission to approve this sales plan."),
+				"orange"
+			);
+		}
 		if (frm.doc.docstatus === 1 && frm.doc.budget_status === "Active") {
 			frm.add_custom_button(__("Request Change"), () =>
 				frappe.new_doc("Revenue Budget Change Request", { budget: frm.doc.name })

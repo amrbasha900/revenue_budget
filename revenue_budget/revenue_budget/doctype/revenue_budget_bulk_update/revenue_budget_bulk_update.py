@@ -9,6 +9,7 @@ from frappe.utils import cint, flt, now_datetime
 from frappe.utils.nestedset import get_descendants_of
 
 from revenue_budget.budget_utils import currency_precision, get_settings, money
+from revenue_budget.sales_approval import require_reviewer, submit_generated
 
 BUDGET = "Customer Revenue Budget"
 INPUTS = (
@@ -56,8 +57,14 @@ class RevenueBudgetBulkUpdate(Document):
 				self.set(field, 0)
 
 	def scope_signature(self):
+		# A second user reopens the preview from the database. Keep 10 and
+		# 10.0 equivalent across JSON and database representations.
 		return (
-			[self.get(field) or None for field in INPUTS],
+			[
+				(flt(self.get(field)) if field in ("qty_change_percent", "rate_change_percent") else self.get(field))
+				or None
+				for field in INPUTS
+			],
 			sorted(row.customer for row in self.customers),
 			sorted(row.item_code for row in self.items),
 		)
@@ -221,19 +228,24 @@ class RevenueBudgetBulkUpdate(Document):
 	def apply(self):
 		self.check_permission("write")
 		# The row lock makes a double click or a second session wait, then see "Applied".
-		status = frappe.db.get_value(self.doctype, self.name, "status", for_update=True)
-		if status == "Applied":
+		saved = frappe.get_doc(self.doctype, self.name, for_update=True)
+		saved.check_permission("write")
+		if saved.status == "Applied":
 			frappe.throw(_("This bulk update is already applied."))
-		if status != "Previewed" or not self.preview_hash:
+		if saved.status != "Previewed" or not saved.preview_hash:
 			frappe.throw(_("Preview the bulk update before applying it."))
 		plan, skipped = self.build_plan()
-		if self.plan_hash(plan) != self.preview_hash:
+		if self.plan_hash(plan) != saved.preview_hash or self.reason != saved.reason:
 			frappe.throw(_("Budgets changed since the preview. Preview again before applying."))
 		if not plan:
 			frappe.throw(_("Nothing to change."))
 		if any(entry.errors for entry in plan):
 			frappe.throw(_("Fix the errors shown in the preview first. Nothing was applied."))
 
+		# Draft edits do not grant approval. A batch that revises even one active
+		# budget must be reviewed by a different user before the first write.
+		if any(entry.budget.docstatus == 1 for entry in plan):
+			require_reviewer(saved)
 		self.store_plan(plan, skipped)
 		# Everything below runs in this request's transaction: one failure rolls all of it back.
 		for entry, result in zip(plan, self.results):
@@ -268,8 +280,7 @@ class RevenueBudgetBulkUpdate(Document):
 			if kind != "Quantity Change":
 				detail["new_rate"] = change.new_rate
 			request.append("details", detail)
-		request.insert()
-		request.submit()
+		submit_generated(request)
 		return request
 
 	def edit_draft(self, entry):

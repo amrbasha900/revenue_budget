@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from revenue_budget.tests.utils import make_budget, make_change, setup_master_data
+from revenue_budget.tests.utils import make_budget, make_change, review_sales, setup_master_data
 
 
 class TestRevenueBudgetChangeRequest(FrappeTestCase):
@@ -151,9 +151,9 @@ class TestRevenueBudgetChangeRequest(FrappeTestCase):
 		budget = make_budget(self.data)
 		first = make_change(budget, "Price Change", [dict(item_code="RB-ITEM-A", new_rate=12)], submit=False)
 		second = make_change(budget, "Price Change", [dict(item_code="RB-ITEM-A", new_rate=13)], submit=False)
-		first.submit()
+		review_sales(first)
 		with self.assertRaises(frappe.ValidationError):
-			second.submit()
+			review_sales(second)
 		active = frappe.get_all(
 			"Customer Revenue Budget", {"series_key": budget.series_key, "budget_status": "Active"}, pluck="name"
 		)
@@ -170,9 +170,16 @@ class TestRevenueBudgetChangeRequest(FrappeTestCase):
 		frappe.db.set_value("Item", "RB-ITEM-C", "item_name", "RB-ITEM-C")
 		frappe.db.delete("Item", {"name": "RB-ITEM-C"})
 		with self.assertRaises(frappe.ValidationError):
-			request.submit()
+			review_sales(request)
 		frappe.db.rollback(save_point="before_failed_revision")
 		budget.reload()
 		self.assertEqual(budget.budget_status, "Active")
 		self.assertFalse(budget.superseded_by)
 		self.assertEqual(frappe.db.get_value("Revenue Budget Series", budget.series, "active_budget"), budget.name)
+
+	def test_cancellation_also_needs_a_reviewer(self):
+		budget = make_budget(self.data)
+		request = make_change(budget, "Cancel Budget", submit=False)
+		with self.assertRaises(frappe.PermissionError):
+			request.submit()
+		self.assertEqual(frappe.db.get_value(budget.doctype, budget.name, "budget_status"), "Active")
