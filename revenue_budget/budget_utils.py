@@ -47,14 +47,17 @@ def get_settings():
 	return frappe.get_cached_doc("Revenue Budget Settings")
 
 
-COMPANY_SETTINGS = ("material_price_list", "raw_material_item_group", "packing_item_group", "require_bom_mass_balance")
+COMPANY_SETTINGS = ("material_price_list", "raw_material_item_group", "packing_item_group")
 
 
 def company_settings(company):
 	"""The material settings of one company. A value its row leaves empty comes from the general defaults."""
 	settings = get_settings()
 	own = next((row for row in settings.get("companies") or [] if row.company == company), None)
-	return frappe._dict({key: (own and own.get(key)) or settings.get(key) for key in COMPANY_SETTINGS})
+	result = frappe._dict({key: (own and own.get(key)) or settings.get(key) for key in COMPANY_SETTINGS})
+	# A manufacturing policy is local to the company, never a general material default.
+	result.require_bom_mass_balance = (own and own.get("require_bom_mass_balance")) or "Off"
+	return result
 
 
 def channel_of(is_export):

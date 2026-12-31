@@ -46,7 +46,7 @@
    "fieldtype": "Table",
    "label": "Company Settings",
    "options": "Revenue Budget Company Setting",
-   "description": "One row per company. An empty cell, or a company with no row, uses the default below."
+   "description": "One row per company. Blank material settings use the defaults below. BOM mass balance is off for companies without a row."
   },
   {
    "fieldname": "defaults_section",
@@ -93,7 +93,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-27 22:30:00.000000",
+ "modified": "2026-12-31 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Settings",

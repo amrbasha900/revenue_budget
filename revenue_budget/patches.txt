@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 revenue_budget.patches.fill_budget_identity_fields
 revenue_budget.patches.fill_missing_item_data
+revenue_budget.patches.migrate_bom_mass_balance_mode

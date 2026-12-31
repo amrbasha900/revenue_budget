@@ -42,14 +42,17 @@
   },
   {
    "fieldname": "require_bom_mass_balance",
-   "fieldtype": "Check",
+   "fieldtype": "Select",
    "label": "Require BOM Mass Balance",
-   "default": "0",
-   "description": "For recipes in supported mass units, warn on draft and stop submission of an unbalanced BOM or a cost plan using it. Mixed units need a separate review."
+   "default": "Off",
+   "description": "For this company only. Warn Only allows submission. Block Submission warns on BOM drafts and stops unbalanced BOMs and Item Cost Plans. Recipes with units that cannot all be converted to mass are skipped.",
+   "options": "Off\nWarn Only\nBlock Submission",
+   "in_list_view": 1,
+   "reqd": 1
   }
  ],
  "links": [],
- "modified": "2026-12-31 13:30:00.000000",
+ "modified": "2026-12-31 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Company Setting",
