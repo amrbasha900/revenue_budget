@@ -47,7 +47,7 @@ def get_settings():
 	return frappe.get_cached_doc("Revenue Budget Settings")
 
 
-COMPANY_SETTINGS = ("material_price_list", "raw_material_item_group", "packing_item_group")
+COMPANY_SETTINGS = ("material_price_list", "raw_material_item_group", "packing_item_group", "require_bom_mass_balance")
 
 
 def company_settings(company):

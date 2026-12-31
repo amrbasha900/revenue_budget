@@ -117,6 +117,8 @@ app_license = "mit"
 # -----------
 # Permissions evaluated in scripted ways
 
+doc_events = {"BOM": {"validate": "revenue_budget.mass_balance.validate"}}
+
 permission_query_conditions = dict.fromkeys(
 	("Item Cost Plan", "Revenue Budget Bulk Update", "Revenue Budget Change Request"),
 	"revenue_budget.permissions.query_conditions",

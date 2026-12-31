@@ -7,7 +7,8 @@
   "company",
   "material_price_list",
   "raw_material_item_group",
-  "packing_item_group"
+  "packing_item_group",
+  "require_bom_mass_balance"
  ],
  "fields": [
   {
@@ -38,10 +39,17 @@
    "label": "Packing Materials Item Group",
    "options": "Item Group",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "require_bom_mass_balance",
+   "fieldtype": "Check",
+   "label": "Require BOM Mass Balance",
+   "default": "0",
+   "description": "For recipes in supported mass units, warn on draft and stop submission of an unbalanced BOM or a cost plan using it. Mixed units need a separate review."
   }
  ],
  "links": [],
- "modified": "2026-12-27 21:30:00.000000",
+ "modified": "2026-12-31 13:30:00.000000",
  "modified_by": "Administrator",
  "module": "Revenue Budget",
  "name": "Revenue Budget Company Setting",

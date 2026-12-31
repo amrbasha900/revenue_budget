@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, cint, cstr, flt, now_datetime
 from frappe.utils.nestedset import get_descendants_of
 
-from revenue_budget import allocation, cost_file, costing, material_prices
+from revenue_budget import allocation, cost_file, costing, mass_balance, material_prices
 from revenue_budget.budget_utils import company_abbr, company_settings, currency_precision, get_settings, money, period_dates
 from revenue_budget.plan_bom import PlanBOMs, warn_repeated
 from revenue_budget.plan_data import approved_sales, sales_fingerprint
@@ -341,6 +341,7 @@ class ItemCostPlan(Document):
 
 	def before_submit(self):
 		self.check_reviewed_shares()
+		mass_balance.check_cost_plan(self)
 		frappe.db.sql("select name from `tabCompany` where name=%s for update", self.company)
 		if not self.totals and not any(flt(row.cogs) for row in self.items):
 			frappe.throw(_("The cost plan is empty."))
